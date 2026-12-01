@@ -1,0 +1,40 @@
+name: Copy published Android APK to repository
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/mirror-android.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: android-apk-mirror
+  cancel-in-progress: false
+jobs:
+  mirror:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Verify and copy the published APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          temp="$(mktemp -d)"
+          gh release download android-test-46685916058-1 --pattern UniversalSentinel-Android.apk --pattern SHA256SUMS.txt --dir "$temp"
+          (cd "$temp" && sha256sum -c SHA256SUMS.txt)
+          echo "f14905aacbc57f536ad1d7e8dd20850b7dcafa055556ac51148c41f2b8275d48  $temp/UniversalSentinel-Android.apk" | sha256sum -c -
+          cp "$temp/UniversalSentinel-Android.apk" UniversalSentinel-Android.apk
+          git add -f UniversalSentinel-Android.apk
+          if git diff --cached --quiet; then
+            echo "Verified APK is already present."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Add verified Android testing APK to root file list"
+          git push origin HEAD:main
