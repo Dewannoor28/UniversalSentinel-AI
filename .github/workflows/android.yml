@@ -24,6 +24,8 @@ jobs:
           gradle-version: '8.9'
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
       - name: Run local scanner checks
         shell: bash
         run: |
