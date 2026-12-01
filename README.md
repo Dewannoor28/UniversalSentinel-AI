@@ -15,6 +15,7 @@ UniversalSentinel brings file inspection, application scanning and security evid
 - [Android](#android)
 - [Supported files and security checks](#supported-files-and-security-checks)
 - [Using the scanner](#using-the-scanner)
+- [First scan checklist](#first-scan-checklist)
 - [Scan results and reports](#scan-results-and-reports)
 - [Troubleshooting](#troubleshooting)
 - [Building and testing](#building-and-testing)
@@ -22,204 +23,324 @@ UniversalSentinel brings file inspection, application scanning and security evid
 
 ## Download and installation
 
-The source package is available through the green **Code → Download ZIP** button at the top of this repository. Extract the entire ZIP into a writable folder before running any command. There is no need to download training data or install Jupyter.
+There are two ways to use UniversalSentinel:
 
-If a compatible compiled package has been published on the [Releases page](https://github.com/Dewannoor28/UniversalSentinel-AI/releases), use that package instead of installing the development dependencies. Compiled installers and APKs are not included in the source ZIP.
+1. **Source package:** download, extract and run a launcher after installing the platform prerequisites.
+2. **Compiled package:** download a compatible installer, portable archive or Android APK from [Releases](https://github.com/Dewannoor28/UniversalSentinel-AI/releases), when one has been published. These packages do not need the Python development environment.
 
-| Platform | Requirements for running from source | Launch / build command |
-| --- | --- | --- |
-| Windows | Python 3.12 with Tk | `RUN_DESKTOP.bat` |
-| Linux | Python 3.12, venv, Tk and graphical desktop | `bash RUN_DESKTOP.sh` |
-| macOS | Python 3.12 with Tk, Intel or Apple Silicon Mac | `bash RUN_DESKTOP.sh` |
-| Android | Android 8.0 or later; a built APK | Install the APK on the phone |
+The source ZIP is not a compiled installer and does not contain an APK. A release must be built and tested before it is published.
 
-For desktop source installations, the first launch creates an isolated Python environment and installs the required Python packages automatically. Internet access is needed for the initial dependency setup. Later launches reuse that environment. Install the platform prerequisites first.
+### Quick start
+
+| Device | One command or action after prerequisites |
+| --- | --- |
+| Windows (Command Prompt) | `RUN_DESKTOP.bat` |
+| Linux (Bash terminal) | `bash RUN_DESKTOP.sh` |
+| macOS (Terminal) | `bash RUN_DESKTOP.sh` |
+| Android phone | Open and install the published APK |
+| Build Android APK on Windows | `Android_App\BUILD_ANDROID.bat` |
+| Build Android APK on Linux/macOS | `bash Android_App/build_android.sh` |
+
+The desktop launchers create an isolated Python environment, install the packages listed in `requirements-release.txt`, check dependency compatibility and start the application. The first run needs an Internet connection; later runs reuse the environment. No model training, Jupyter Notebook or dataset download is required. Install Python 3.12 and its Tk module first. The launchers do not install system packages or change OS security settings.
+
+### Download the source
+
+1. Open the [repository](https://github.com/Dewannoor28/UniversalSentinel-AI).
+2. Click **Code → Download ZIP**, or use the [direct ZIP download](https://github.com/Dewannoor28/UniversalSentinel-AI/archive/refs/heads/main.zip).
+3. Extract all files to a normal writable directory, not inside the ZIP or a protected system directory.
+4. Find the extracted folder containing `README.md`, `RUN_DESKTOP.bat`, `RUN_DESKTOP.sh` and `Android_App`.
+
+The usual extracted folder name is `UniversalSentinel-AI-main`. All source commands below are executed from inside that folder unless otherwise stated. Replace example paths with the actual extraction location.
 
 ## Windows
 
-### Run from the source ZIP
+### Step 1 — Install Python
 
-1. Install [Python 3.12 for Windows](https://www.python.org/downloads/). Include the Python launcher and Tcl/Tk support. Select the appropriate x64 installer.
-2. Download the source ZIP and select **Extract All**. Open the extracted folder containing `RUN_DESKTOP.bat`.
-3. Click the File Explorer address bar, type `cmd` and press Enter. A Command Prompt opens in the correct folder.
-4. Run:
+Download [Python 3.12 for Windows](https://www.python.org/downloads/windows/) from the official website. Select a Python 3.12 x64 installer, include Tcl/Tk and the Python launcher, and enable PATH if offered. Open a new Command Prompt after installation and check:
+
+```cmd
+py -3.12 --version
+py -3.12 -c "import tkinter; print(tkinter.TkVersion)"
+```
+
+The first command should print Python 3.12.x and the second a Tk version. If `py` is unavailable, verify `python --version` and `python -c "import tkinter; print(tkinter.TkVersion)"`; the Windows launcher supports that fallback when the Python launcher is absent.
+
+### Step 2 — Open the extracted folder
+
+Open File Explorer, enter the extracted project folder, click the address bar, type `cmd` and press Enter. This opens Command Prompt in the correct directory.
+
+If opening CMD manually, use the following example for a ZIP extracted into Downloads:
+
+```cmd
+cd /d "%USERPROFILE%\Downloads\UniversalSentinel-AI-main"
+dir RUN_DESKTOP.bat
+```
+
+If the file is not found, locate the actual extracted directory before continuing.
+
+### Step 3 — Set up and launch
 
 ```cmd
 RUN_DESKTOP.bat
 ```
 
-Alternatively, double-click `RUN_DESKTOP.bat`. The launcher sets up the required packages and opens the desktop interface. Use the same command for subsequent launches.
+The first launch installs the required packages. Wait for the security interface to open. Double-clicking `RUN_DESKTOP.bat` in File Explorer also works. In PowerShell, use `.\RUN_DESKTOP.bat` instead.
 
-### Run a compiled Windows package
+### Step 4 — Verify the installation
 
-When a Windows build is available in Releases, download the x64 portable ZIP or Setup executable. For the portable package, extract everything and double-click `UniversalSentinel.exe`. Keep its accompanying folders next to the executable. For the installer, follow the setup wizard. A successfully bundled Windows package does not need a separate Python installation.
+Close the GUI before running the automated source checks:
 
-### Build locally
+```cmd
+RUN_DESKTOP.bat --self-test
+```
 
-From the source folder, run:
+Check that the test groups finish with `OK` and no failures. Launch again with `RUN_DESKTOP.bat`, choose **Safe demo**, start the scan and open **Report folder**. Continue with the [first scan checklist](#first-scan-checklist).
+
+### Step 5 — Create or use a Windows executable (optional)
+
+To build a portable package locally:
 
 ```cmd
 RUN_DESKTOP.bat --build
 ```
 
-For a Windows setup executable, first install [Inno Setup 6](https://jrsoftware.org/isdl.php), then run:
+For an installer, install [Inno Setup 6](https://jrsoftware.org/isdl.php), then run:
 
 ```cmd
 RUN_DESKTOP.bat --installer
 ```
 
-The generated packages are written to `release_output/`.
+Outputs are saved under `release_output/`. The portable archive contains `UniversalSentinel.exe` and supporting files. Extract the entire archive, then open the executable. For a Setup executable, follow the installer wizard. Do not move the executable away from its worker or supporting files. A correctly compiled package does not require Python on the target computer.
 
 ## Linux
 
-A graphical desktop is required for the desktop interface. The following setup example is for Ubuntu 24.04. On Debian, Kali and other distributions, obtain Python 3.12 and matching Tk/venv packages using the distribution's supported installation methods; package availability varies.
+The source launcher supports a graphical Linux desktop with Python 3.12, Tk and venv. Ubuntu, Debian and Kali package availability differs by distribution version. A headless server cannot display the GUI without a desktop display.
 
-### Install prerequisites
+### Step 1 — Install prerequisites
+
+For Ubuntu 24.04, use:
 
 ```bash
 sudo apt update
 sudo apt install python3.12 python3.12-venv python3-tk binutils
-python3.12 --version
-python3.12 -c "import tkinter; print(tkinter.TkVersion)"
 ```
 
-If Python 3.12 or its matching Tk module is unavailable through the package manager, install a supported Python 3.12 distribution with Tk before continuing. Binutils is used for local executable builds.
+On Kali, Debian or another Linux distribution, first check whether Python 3.12 is available through the supported package manager. If not, install a compatible Python 3.12 distribution with matching Tk and venv support; do not replace the operating system's system Python. Binutils is needed for local native builds.
 
-### Download and run
+Verify:
 
-Download and extract the source ZIP. Open a terminal in the extracted folder, or navigate to it. For example, if it was extracted into Downloads:
+```bash
+python3.12 --version
+python3.12 -c "import tkinter; print(tkinter.TkVersion)"
+python3.12 -m venv --help
+```
+
+The commands should show Python 3.12.x, a Tk version and the venv help text.
+
+### Step 2 — Download and extract
+
+Download the ZIP through the repository and extract it using the file manager. Open a terminal in the extracted folder or, if extracted into Downloads, run:
 
 ```bash
 cd "$HOME/Downloads/UniversalSentinel-AI-main"
-bash RUN_DESKTOP.sh
+ls RUN_DESKTOP.sh
 ```
 
-Alternatively, if Git is installed:
+Alternatively, with Git installed:
 
 ```bash
 git clone https://github.com/Dewannoor28/UniversalSentinel-AI.git
 cd UniversalSentinel-AI
+```
+
+Choose either ZIP extraction or Git clone, not both.
+
+### Step 3 — Launch
+
+```bash
 bash RUN_DESKTOP.sh
 ```
 
-After the initial setup, only `bash RUN_DESKTOP.sh` is required from the source folder. The launcher does not request root privileges or automatically install operating system packages.
+The launcher sets up Python packages and opens the interface. There is no need to run the scanner with sudo. The same command works for later launches.
 
-### Build or run a standalone Linux application
+### Step 4 — Verify
+
+After closing the interface:
+
+```bash
+bash RUN_DESKTOP.sh --self-test
+```
+
+Confirm the test groups report `OK`. Launch again, run **Safe demo** and open the generated report. Follow the [first scan checklist](#first-scan-checklist).
+
+### Step 5 — Build or run a standalone Linux package (optional)
 
 ```bash
 bash RUN_DESKTOP.sh --build
 ```
 
-The Linux archive is saved in `release_output/`. If a matching Linux x64 archive is available in Releases, download and extract the entire TAR.GZ package. Open a terminal in the extracted directory containing the UniversalSentinel executable and run:
+A successful local build creates a TAR.GZ archive in `release_output/`. For a published matching Linux package, download the archive from Releases, extract it and open a terminal in the extracted `UniversalSentinel` directory. Run:
 
 ```bash
 ./UniversalSentinel
 ```
 
-Use a package built for your architecture and a compatible Linux distribution. Linux executable compatibility depends on system libraries, including glibc.
+Keep the supporting files and worker folder intact. Use the matching CPU architecture and a compatible distribution; native Linux packages depend on system libraries such as glibc.
 
 ## macOS
 
-The desktop application can be built on Intel and Apple Silicon Macs. Select a package matching the processor listed in **Apple menu → About This Mac**.
+Both Intel and Apple Silicon builds are supported by the build configuration, subject to successful native testing. Check **Apple menu → About This Mac** to find your processor.
 
-### Run from the source ZIP
+### Step 1 — Install Python
 
-1. Install [Python 3.12 for macOS](https://www.python.org/downloads/) with working Tk support.
-2. Download the source ZIP and extract it.
-3. Open Terminal and verify the prerequisites:
+Download the [Python 3.12 macOS installer](https://www.python.org/downloads/macos/) and complete installation, including Tk support. Open Terminal and verify:
 
 ```bash
 python3.12 --version
 python3.12 -c "import tkinter; print(tkinter.TkVersion)"
+uname -m
 ```
 
-4. Navigate to the extracted folder and launch the application:
+The first two commands should report Python 3.12.x and a Tk version. `arm64` identifies Apple Silicon and `x86_64` identifies an Intel-mode terminal.
+
+### Step 2 — Extract and open Terminal
+
+Download and extract the ZIP using Finder. Open Terminal and navigate to the extracted folder. Example:
 
 ```bash
 cd "$HOME/Downloads/UniversalSentinel-AI-main"
+ls RUN_DESKTOP.sh
+```
+
+If the directory is elsewhere, use its actual location. With Git installed, the alternative is to clone the repository and enter the cloned folder.
+
+### Step 3 — Launch
+
+```bash
 bash RUN_DESKTOP.sh
 ```
 
-Change the folder path if you extracted it somewhere else. Alternatively, clone the repository using Git and run the same launcher inside the cloned folder.
+The same command is used on Intel and Apple Silicon, with the appropriate native Python installation.
 
-### Build or run a standalone Mac application
+### Step 4 — Verify
+
+Close the GUI and run:
+
+```bash
+bash RUN_DESKTOP.sh --self-test
+```
+
+Check that the automated groups report `OK`. Open the interface again, choose Safe demo and verify the report. See the [first scan checklist](#first-scan-checklist).
+
+### Step 5 — Build or run a standalone Mac application (optional)
 
 ```bash
 bash RUN_DESKTOP.sh --build
 ```
 
-The Mac ZIP package is saved in `release_output/`. When a compatible compiled package is published in Releases, download and extract it using Finder. Open `UniversalSentinel.app` inside the extracted package, keeping the companion worker folder in place.
-
-From a terminal in the directory containing the application:
+The output is saved under `release_output/`. Select a published package matching your architecture, extract it and open `UniversalSentinel.app` with Finder, keeping the companion worker directory next to it. Alternatively, open a terminal in the extracted directory and run:
 
 ```bash
 open UniversalSentinel.app
 ```
 
-Test builds are not necessarily signed or notarized. If macOS or organizational security policy blocks the application, contact the maintainer for an approved signed build. Do not disable system security controls.
+Test builds may be unsigned or unnotarized. If macOS or your organization's security policy blocks an application, obtain an approved signed build. Do not disable Gatekeeper or other system protections.
 
 ## Android
 
-### Install on an Android phone
+Android 8.0 (API 26) or later is required. The mobile application is separate from the desktop interface. Python, Git, Gradle and Android Studio are not required on the phone itself.
 
-Android 8.0 (API 26) or later is required. The Android application is separate from the desktop application.
+### Option A — Install an existing APK
 
-1. Open the [Releases page](https://github.com/Dewannoor28/UniversalSentinel-AI/releases) on the phone.
-2. Download the Android APK if a build has been published. Otherwise, build it on a computer using the instructions below.
-3. Open the downloaded APK in the Android Files app. Only install a trusted build obtained from the repository maintainer.
-4. If installation from that source requires permission, follow the device's approved installation procedure. Do not bypass organizational restrictions or Play Protect.
-5. Complete installation and open UniversalSentinel from the app launcher.
-6. Choose the installed-app scan or selected-file scan option. Review the detected indicators and export a report using the Android file picker.
+1. Open [Releases](https://github.com/Dewannoor28/UniversalSentinel-AI/releases) on the phone.
+2. If a compatible Android APK has been published, download it. If only source code is available, use Option B or C below to build the APK first.
+3. Open the trusted APK in the Android Files app. Follow the approved installation procedure if Android requests permission for that installation source.
+4. Tap Install, then Open. Find UniversalSentinel in the app launcher for future use.
+5. Keep Play Protect enabled. Do not circumvent device-management restrictions. Debug-signed APKs are for authorized testing.
 
-Python, Git and Android Studio are not required on the phone. The Android application performs local static inspection of accessible installed APKs and selected files, using hash matching and basic security indicators. Package visibility and file access are subject to Android restrictions. It does not access other applications' private data.
+### Option B — Build the APK locally on a computer
 
-### Build the Android APK on a computer
+#### 1. Install the build prerequisites
 
-Install these prerequisites once on the build computer:
-
-| Requirement | Version / source |
+| Component | Required configuration |
 | --- | --- |
-| Android Studio / SDK tools | [Android Studio](https://developer.android.com/studio) |
-| Java Development Kit | JDK 17 |
-| Gradle | 8.9 |
-| Android SDK platform | API 35 |
-| Android SDK build tools | 35.0.0 |
+| Android Studio / SDK Manager | [Official Android Studio download](https://developer.android.com/studio) |
+| Java | [JDK 17](https://adoptium.net/) |
+| Gradle | [Gradle 8.9](https://gradle.org/releases/) |
+| SDK platform | Android API 35 |
+| SDK build tools | 35.0.0 |
+| SDK Platform-Tools | Optional for USB installation and scanning |
 
-In Android Studio's SDK Manager, install the required SDK platform and build tools. Configure the Android SDK location, Java and Gradle so that the command-line tools are available. Alternatively, open the `Android_App` directory in Android Studio and build a debug APK.
+Open Android Studio's SDK Manager, install Android API 35 and Build-Tools 35.0.0, and accept the relevant SDK licenses. Note the Android SDK location. Extract Gradle 8.9 to a writable folder. Configure JAVA_HOME to point to the JDK installation, ANDROID_HOME to the SDK installation, and add the JDK bin, Gradle bin and optional SDK platform-tools directories to PATH.
 
-From the extracted repository folder, use the command for your computer:
+On Windows, use **Edit environment variables for your account** to set those values, then reopen CMD. On Linux/macOS, set the corresponding environment variables in the shell using the actual installed paths. See the official [Gradle installation guide](https://docs.gradle.org/current/userguide/installation.html) and [Android build configuration guide](https://developer.android.com/build).
 
-**Windows Command Prompt**
+Verify the tools on the build computer:
+
+```text
+java -version
+gradle --version
+```
+
+Use JDK 17 and Gradle 8.9. If the SDK location is not detected, create `Android_App/local.properties` with `sdk.dir` set to the actual SDK directory (forward slashes work for Windows paths, too). Do not commit that machine-specific file.
+
+#### 2. Run the APK build command
+
+Open CMD or Terminal in the extracted repository folder.
+
+Windows CMD:
 
 ```cmd
 Android_App\BUILD_ANDROID.bat
 ```
 
-**Linux or macOS Terminal**
+Linux or macOS:
 
 ```bash
 bash Android_App/build_android.sh
 ```
 
-After a successful build, the APK is available at:
+The scripts run Gradle's debug APK build. Internet access is required to download initial build dependencies. Successful output includes `BUILD SUCCESSFUL` and the APK path.
+
+#### 3. Locate the output
 
 ```text
 Android_App/app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Transfer this file to an authorized test phone and install it. This is a debug-signed test APK, not a signed production Play Store release.
+Transfer that file to the test phone using USB or another approved method, then follow Option A to install it. This is a debug-signed test APK rather than a production Play Store release.
 
-### Scan an Android phone from a computer
+Alternatively, open the `Android_App` directory as a project in Android Studio, choose JDK 17, configure the SDK, sync the Gradle project and use the IDE's debug APK build option. The output directory is the same.
 
-The desktop Android USB scan provides an additional way to inspect accessible APKs on an authorized phone.
+### Option C — Build using GitHub Actions
 
-- Install [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) on the computer and make `adb` available in PATH.
-- On your own or approved test device, enable USB debugging as permitted by device policy, connect the USB cable and approve the computer's authorization request.
-- Run `adb devices` to confirm the device is connected and authorized.
-- Open UniversalSentinel on the computer, select Android USB scan and start scanning.
-- Review the APK results and coverage report. Disconnect the phone and turn off USB debugging when finished, if appropriate.
+A maintainer with workflow permissions can open [Actions](https://github.com/Dewannoor28/UniversalSentinel-AI/actions), select **Build all platforms**, choose **Run workflow** on the main branch, enter an unused release tag and start the workflow. This builds the Android APK and desktop packages on separate native runners.
 
-Ordinary USB scanning does not require root access. Do not root devices or circumvent access restrictions.
+Open the completed workflow run and check the Android job. When that job succeeds, download its `android-test` artifact from the run summary, extract it and locate `UniversalSentinel-Static-Android-test.apk`. When all required jobs succeed, the workflow creates a draft release. The maintainer must verify and publish it before users can download it from Releases. No published or successful build should be assumed until the job and asset are visible.
+
+### Verify and use the Android app
+
+1. Open UniversalSentinel and select **Scan selected file / APK**.
+2. Choose a harmless text file or a known benign APK from the file picker. Check that the scan finishes and displays a SHA-256 hash and a verdict.
+3. Select **Scan installed apps**, read the confirmation and tap Scan on an authorized phone.
+4. Check visible package names, user/system status, APK attempts and incomplete results. A no-launcher app is not automatically malware.
+5. Select **Export local report**, choose a folder and save the TXT file. Open it to check the results were saved.
+6. Test **Stop scan** during a larger authorized scan; the app should stop between items and report partial coverage.
+
+The native mobile scanner performs limited static inspection of accessible APKs and selected files. It does not access private application data or perform on-device AI inference. An incomplete or no-indicators result is not a safety guarantee.
+
+### Scan a connected Android phone from a desktop
+
+Install [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) and add the platform-tools directory to PATH on the computer. On an authorized phone, enable Developer options and USB debugging according to the device's policy. Connect the USB cable, approve the computer authorization prompt and run:
+
+```text
+adb version
+adb devices
+```
+
+The phone should appear with the status `device`. If it shows `unauthorized`, check the authorization prompt; if it is absent, check the cable, driver and USB connection.
+
+Open the desktop application, choose **Android USB** and start the scan. Review the package inventory, APK evidence and coverage report. Ordinary USB scanning does not require root. Disconnect the phone and turn off USB debugging when finished, where appropriate.
 
 ## Supported files and security checks
 
@@ -298,6 +419,25 @@ For Custom, Deep and Full scans, there is no manual file-count cap. Permission r
 To scan a folder, select the Custom file / folder mode, browse to the target, then start the scan. The report workspace is where results are stored; it is not the scan target.
 
 The desktop interface displays discovered and processed items, remaining items, scan speed, elapsed time, estimated remaining time and coverage warnings. Pause, resume and stop operate between items; a large file or USB transfer may delay the response. A stopped scan records discovered pending files. Resuming after application exit is not supported.
+
+## First scan checklist
+
+Use harmless files only. These steps check operation, not malware-detection accuracy.
+
+| Step | Action | Expected result |
+| --- | --- | --- |
+| 1 | Launch the desktop app | Security center opens without a startup error |
+| 2 | Select Safe demo and start | Synthetic test evidence and coverage warnings appear; no real malware is used |
+| 3 | Create a small test folder with two ordinary text files; choose Custom file / folder | Both eligible files are processed |
+| 4 | Select an individual file with the file picker | One eligible file is processed |
+| 5 | Choose Software inventory | Available application/package and process inventory appears |
+| 6 | Choose Report folder and Dashboard | The current run directory and offline report open |
+| 7 | Choose Incomplete / Skipped | The coverage list shows paths and reasons if any were recorded |
+| 8 | Test Pause, Resume and Stop on a larger harmless folder | Scan responds between items; stopped scan preserves partial results |
+| 9 | Choose Scan history | Previous scan directories remain accessible |
+| 10 | Optional: APK folder or authorized Android USB | Accessible APK evidence and coverage are reported |
+
+Check the actual number of processed items and warnings, not just the headline verdict. If a check fails, note the OS version, architecture, selected mode and error message. See the [tester checklist](TESTER_CHECKLIST.md) for additional checks. Do not share sensitive file paths, reports or private APKs in public issues.
 
 ## Scan results and reports
 
