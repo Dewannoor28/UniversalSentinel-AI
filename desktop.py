@@ -1,4 +1,4 @@
-"""UniversalSentinel v7: local desktop GUI; scanner runs in the original trusted Python environment."""
+"""UniversalSentinel: local desktop GUI; scanner runs in the original trusted Python environment."""
 import os, sys, subprocess, threading, queue, json, platform, re, webbrowser, tempfile, time, csv
 from pathlib import Path
 import tkinter as tk
@@ -26,7 +26,7 @@ def worker_python(root):
     p=Path(root)/'env_v5'/('Scripts/python.exe' if os.name=='nt' else 'bin/python')
     if p.is_file(): return p
     if not getattr(sys,'frozen',False): return Path(sys.executable)
-    raise ValueError('Original env_v5 not found. Choose the project folder containing env_v5.')
+    raise ValueError('Compatible Python environment not found. Choose the original model project folder.')
 
 def build_command(root,mode,path='',trusted=False,xai=True,clam=False,limit=None):
     root=Path(root).resolve(); args=list(MODES[mode]); kind=args[0]
@@ -46,7 +46,7 @@ def build_command(root,mode,path='',trusted=False,xai=True,clam=False,limit=None
         cmd=[str(worker_python(root)), '-u', str(HOME/'scan_ai.py'),'--project',str(root)]
     if trusted: cmd+=['--trusted-local-models']; cmd+=['--xai'] if xai else []
     if kind=='desktop':
-        args+=['--out',str(root/'Scan_Reports_v10'/'Desktop'),'--max-files',str(limit)]
+        args+=['--out',str(root/'Scan_Reports'/'Desktop'),'--max-files',str(limit)]
         if mode=='Custom file / folder':
             p=Path(path).expanduser();
             if not path or not p.exists(): raise ValueError('Select an existing file or folder.')
@@ -57,13 +57,13 @@ def build_command(root,mode,path='',trusted=False,xai=True,clam=False,limit=None
             p=Path(path).expanduser();
             if not path or not p.is_dir(): raise ValueError('Select an existing APK folder.')
             args+=[str(p.resolve())]
-        args+=['--out',str(root/'Scan_Reports_v10'/'Android')]
+        args+=['--out',str(root/'Scan_Reports'/'Android')]
     if clam and kind!='check' and mode not in ('Safe demo','Software inventory'): args+=['--clamav']
     return cmd+args
 
 class App:
     def __init__(self,win):
-        self.win=win; win.title('UniversalSentinel | v10 Testing Preview' if PUBLIC else 'UniversalSentinel AI | v10 Local Pilot'); win.geometry('1200x810'); win.minsize(950,740)
+        self.win=win; win.title('UniversalSentinel | Security Center' if PUBLIC else 'UniversalSentinel AI | Security Center'); win.geometry('1200x810'); win.minsize(950,740)
         self.q=queue.Queue(); self.proc=None; self.busy=False; self.latest=None; self.cancelled=False; self.report_dir=None; self.control=None; self.paused=False; self.active_mode=None; self.last_progress=None
         self.root=tk.StringVar(value=str(DEFAULT)); self.mode=tk.StringVar(value='Quick scan'); self.path=tk.StringVar(); self.trust=tk.BooleanVar(value=os.environ.get('SENTINEL_TRUST_CONFIRMED')=='1' and not PUBLIC); self.xai=tk.BooleanVar(value=False); self.clam=tk.BooleanVar(); self.limit=tk.StringVar(value='0'); self.progress_text=tk.StringVar(value='—'); self.current_path=tk.StringVar(value='—'); self.report_path=tk.StringVar(value='—'); self.engine_text=tk.StringVar(value='—'); self.status=tk.StringVar(); self.count=tk.StringVar(value='—'); self.review=tk.StringVar(value='—'); self.detect=tk.StringVar(value='—'); self.cover=tk.StringVar(value='—')
         self.pref=Path.home()/'.universalsentinel_ui.json'; prefs={}
@@ -73,7 +73,7 @@ class App:
         self.apply_theme(); outer=ttk.Frame(win,padding=(24,18)); outer.pack(fill='both',expand=True)
         head=ttk.Frame(outer); head.pack(fill='x'); brand=ttk.Frame(head); brand.pack(side='left',fill='x',expand=True)
         ttk.Label(brand,text='UniversalSentinel AI',style='Hero.TLabel').pack(anchor='w')
-        self.label(brand,'Security center  /  v10 · Local pilot','নিরাপত্তা কেন্দ্র  /  v10',style='Muted.TLabel').pack(anchor='w',pady=(3,0))
+        self.label(brand,'Security center','নিরাপত্তা কেন্দ্র',style='Muted.TLabel').pack(anchor='w',pady=(3,0))
         ttk.Button(head,text='English / বাংলা',command=self.toggle_language).pack(side='right',padx=(8,0)); self.theme_button=self.button(head,'Dark mode','কালো থিম',self.toggle_theme); self.theme_button.pack(side='right')
         ttk.Separator(outer).pack(fill='x',pady=15)
         stats=ttk.Frame(outer); stats.pack(fill='x')
@@ -84,7 +84,7 @@ class App:
         self.label(left,'Scan setup','স্ক্যান সেটআপ',style='Section.TLabel').pack(anchor='w',pady=(0,10))
         self.entry(left,'Report workspace' if PUBLIC else 'Model location (not scan target)','রিপোর্ট ফোল্ডার' if PUBLIC else 'মডেলের ঠিকানা (স্ক্যানের নয়)',self.root,lambda:self.choose(self.root,True)); self.label(left,'Scan mode','স্ক্যানের ধরন').pack(anchor='w',pady=(10,3)); self.modebox=ttk.Combobox(left,state='readonly'); self.modebox.pack(fill='x'); self.modebox.bind('<<ComboboxSelected>>',self.mode_selected); self.refresh_modes()
         self.pathframe=ttk.Frame(left); self.pathframe.pack(fill='x',pady=(4,0)); self.entry(self.pathframe,'Target path','স্ক্যানের ঠিকানা',self.path,lambda:self.choose(self.path,True)); self.button(self.pathframe,'Select individual file','একটি ফাইল নির্বাচন',lambda:self.choose(self.path,False)).pack(anchor='e',pady=3)
-        self.limit_label=self.label(left,'Automatic coverage: no file cap for Custom / Full / Deep','কাস্টম / পূর্ণ / বিস্তারিত স্ক্যানে ফাইল সংখ্যা সীমা নেই',wraplength=370); self.limit_label.pack(anchor='w',pady=(9,3)); self.ai_check=self.check(left,'Enable trusted bundled AI' if PUBLIC else 'Trust my locally trained v9 models','বিশ্বস্ত AI মডেল ব্যবহার' if PUBLIC else 'নিজের প্রশিক্ষিত v9 মডেল ব্যবহার',self.trust); self.ai_check.pack(anchor='w',pady=(10,0)); self.xai_check=self.check(left,'Explain AI review alerts (XAI)','AI ফলাফল ব্যাখ্যা (XAI)',self.xai); self.xai_check.pack(anchor='w'); self.check(left,'Use installed ClamAV (optional)','ClamAV ব্যবহার (ঐচ্ছিক)',self.clam).pack(anchor='w'); self.label(left,'Read-only scan. No uploads or deletion. *Review evidence.','শুধু পড়ার অনুমতি। আপলোড বা ফাইল মুছবে না। *প্রমাণ যাচাই করুন।',style='Muted.TLabel',wraplength=375).pack(anchor='w',pady=10)
+        self.limit_label=self.label(left,'Automatic coverage: no file cap for Custom / Full / Deep','কাস্টম / পূর্ণ / বিস্তারিত স্ক্যানে ফাইল সংখ্যা সীমা নেই',wraplength=370); self.limit_label.pack(anchor='w',pady=(9,3)); self.ai_check=self.check(left,'Enable trusted bundled AI' if PUBLIC else 'Trust my locally trained models','বিশ্বস্ত AI মডেল ব্যবহার' if PUBLIC else 'নিজের প্রশিক্ষিত মডেল ব্যবহার',self.trust); self.ai_check.pack(anchor='w',pady=(10,0)); self.xai_check=self.check(left,'Explain AI review alerts (XAI)','AI ফলাফল ব্যাখ্যা (XAI)',self.xai); self.xai_check.pack(anchor='w'); self.check(left,'Use installed ClamAV (optional)','ClamAV ব্যবহার (ঐচ্ছিক)',self.clam).pack(anchor='w'); self.label(left,'Read-only scan. No uploads or deletion. *Review evidence.','শুধু পড়ার অনুমতি। আপলোড বা ফাইল মুছবে না। *প্রমাণ যাচাই করুন।',style='Muted.TLabel',wraplength=375).pack(anchor='w',pady=10)
         if PUBLIC and not PUBLIC_AI:
             self.ai_check.configure(state='disabled'); self.xai_check.configure(state='disabled'); self.trust.set(False); self.xai.set(False)
             self.label(left,'Static preview: no trained AI models included.','স্ট্যাটিক সংস্করণ: প্রশিক্ষিত AI মডেল নেই।',style='Muted.TLabel',wraplength=375).pack(anchor='w')
@@ -269,7 +269,7 @@ class App:
         if self.latest and self.latest.is_file(): webbrowser.open(self.latest.resolve().as_uri())
         else: messagebox.showinfo(self.tr('Report','রিপোর্ট'),self.tr('No completed report for this run. Open Scan history to check existing reports.','এই স্ক্যানের রিপোর্ট নেই। স্ক্যানের ইতিহাস দেখুন।'))
     def history(self):
-        base=Path(self.root.get())/'Scan_Reports_v10'; base.mkdir(parents=True,exist_ok=True);self.open_path(base)
+        base=Path(self.root.get())/'Scan_Reports'; base.mkdir(parents=True,exist_ok=True);self.open_path(base)
     def close(self):
         if self.busy:
             if not messagebox.askyesno(self.tr('Scan running','স্ক্যান চলছে'),self.tr('Stop current scan and exit? Partial results may be incomplete.','স্ক্যান বন্ধ করে বের হবেন? ফলাফল অসম্পূর্ণ হতে পারে।')):return

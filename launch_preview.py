@@ -22,7 +22,7 @@ def main():
     if a.build or a.installer:
         run([py,ROOT/'build_release.py']+(['--installer'] if a.installer else []));return
     if a.self_test:
-        for f in ('test_gui.py','test_public_release.py','test_sentinel.py','test_universal.py','test_v10_coverage.py','test_source_preview.py'):
+        for f in ('test_gui.py','test_public_release.py','test_sentinel.py','test_universal.py','test_coverage.py','test_source_preview.py'):
             run([py,'-m','unittest','discover','-s','tests','-p',f])
         return
     env=os.environ.copy();env['SENTINEL_SOURCE_PREVIEW']='1';env.pop('SENTINEL_MODEL_ROOT',None);env.pop('SENTINEL_TRUST_CONFIRMED',None)

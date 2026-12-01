@@ -1,4 +1,4 @@
-GitHub testing package: v10.0.0-preview
+UniversalSentinel testing package
 - 34 Python unit/integration tests passed in Linux container (Python 3.13).
 - Includes 33 earlier source tests and one new source preview routing test.
 - Bash syntax and Python syntax checked.

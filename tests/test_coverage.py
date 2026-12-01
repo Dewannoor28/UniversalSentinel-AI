@@ -1,7 +1,7 @@
 import csv,json,os,subprocess,sys,tempfile,unittest
 from pathlib import Path
 from unittest.mock import patch
-import desktop_v7 as gui
+import desktop as gui
 import scan_progress
 ROOT=Path(__file__).resolve().parents[1]
 class CoverageTests(unittest.TestCase):

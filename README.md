@@ -265,7 +265,7 @@ Default desktop report workspace:
 | macOS | `~/UniversalSentinel_Reports` |
 | Android | Location selected in the Android export dialog |
 
-Each desktop scan creates its own timestamped output folder below the workspace.
+Each desktop scan creates its own timestamped output folder below the workspace, under `Scan_Reports/Desktop/` or `Scan_Reports/Android/`. Use the Report folder button to locate the exact directory.
 
 | Report file | Contents |
 | --- | --- |
@@ -314,7 +314,7 @@ bash RUN_DESKTOP.sh --self-test
 
 Run the Safe demo and inspect the generated reports. Use the [tester checklist](TESTER_CHECKLIST.md) for additional platform-specific checks.
 
-Maintainers can build all platform packages through **Actions → Build all platforms → Run workflow**. Successful jobs produce Windows, Linux, macOS and Android artifacts, checksums and a draft release for review. Native packages must be tested, and signing and distribution requirements reviewed, before publishing. Source tests do not establish malware-detection accuracy or guarantee native compatibility.
+Maintainers can build all platform packages through **Actions → Build all platforms → Run workflow**. Choose an unused semantic release tag. Successful jobs produce Windows, Linux, macOS and Android artifacts, checksums and a draft release for review. Native packages must be tested, and signing and distribution requirements reviewed, before publishing. Source tests do not establish malware-detection accuracy or guarantee native compatibility.
 
 ## Security and limitations
 
@@ -323,6 +323,19 @@ UniversalSentinel is a read-only security inspection tool currently provided for
 No automatic file deletion, cloud upload, real-time protection, memory scanning or runtime behavioral detection is provided. The native Android application and desktop interface have different capabilities. Protected locations, unsupported formats and archive safety limits affect coverage. The scanner cannot guarantee that every malware sample will be detected.
 
 Keep existing endpoint protection enabled, scan only files and devices you are authorized to inspect, and do not use live malware on an everyday computer. Review organizational policy and third-party licensing before commercial distribution.
+
+## Project layout
+
+| Path | Purpose |
+| --- | --- |
+| `RUN_DESKTOP.bat` / `RUN_DESKTOP.sh` | Desktop setup and launch |
+| `desktop.py` | Desktop security interface |
+| `scan_ai.py`, `sentinel.py`, `universal.py` | File and application inspection |
+| `scan_progress.py` | Progress and coverage tracking |
+| `Android_App/` | Native Android application |
+| `rules/` | Configurable detection rules |
+| `tests/` | Automated checks |
+| `build_release.py` | Native package builder |
 
 ## Maintainer
 

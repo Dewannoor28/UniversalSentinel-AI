@@ -1,4 +1,4 @@
-# UniversalSentinel v10 — tester checklist
+# UniversalSentinel — tester checklist
 
 Use only owned or explicitly authorized devices and harmless files. Keep existing security software enabled. Do not upload private file paths, hashes, APKs, or raw reports to public issues.
 

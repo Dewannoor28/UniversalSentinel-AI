@@ -5,7 +5,7 @@ set "PROJECT=D:\UniversalSentinel_AI"
 if defined SENTINEL_PROJECT set "PROJECT=%SENTINEL_PROJECT%"
 set "PY=%PROJECT%\env_v5\Scripts\python.exe"
 if not exist "%PY%" (echo Existing training environment not found: %PY% & pause & exit /b 1)
-echo Local v9 test only. This copies your six self-trained v9 models and 32 parity vectors per format.
+echo Local AI test only. This copies your six self-trained models and 32 parity vectors per format.
 echo Do not publish the package until redistribution permissions and security have been reviewed.
 set /p "OK=Continue with your own trusted models? Type YES: "
 if /i not "%OK%"=="YES" exit /b 1

@@ -36,7 +36,7 @@ def export_pack(project,dest):
 def build(args):
     win=sys.platform=='win32'; mac=sys.platform=='darwin'; arch=platform.machine().lower()
     arch={'amd64':'x64','x86_64':'x64','aarch64':'arm64'}.get(arch,arch)
-    system='Windows' if win else 'macOS' if mac else 'Linux'; edition='AI-v10-Local' if args.ai_project else 'Static-v10'
+    system='Windows' if win else 'macOS' if mac else 'Linux'; edition='AI-Local' if args.ai_project else 'Static'
     stem=f'UniversalSentinel-{edition}-{system}-{arch}'
     out=ROOT/'release_output';out.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='sentinel-build-',dir=ROOT) as td:
@@ -67,7 +67,7 @@ def build(args):
         if args.ai_project:
             env['SENTINEL_MODEL_ROOT']=str(stage/'model_pack')
             run([worker,'--project',temp/'audit','--trusted-local-models','check'],env=env)
-            audit=json.loads((temp/'audit'/'Deployment_Audit_v9.json').read_text(encoding='utf8'))
+            audit=json.loads((temp/'audit'/'Deployment_Audit.json').read_text(encoding='utf8'))
             if set(audit)!=set(FORMATS) or not all(x.get('saved_vector_parity')=='pass' for x in audit.values()):raise RuntimeError('Frozen AI parity failed')
         if win:
             zip_path=Path(shutil.make_archive(str(out/stem),'zip',root_dir=temp,base_dir='UniversalSentinel'));print('Portable ZIP:',zip_path)

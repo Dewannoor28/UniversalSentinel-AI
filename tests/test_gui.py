@@ -1,7 +1,7 @@
 import tempfile,unittest,sys
 from pathlib import Path
 from unittest.mock import patch
-import desktop_v7 as g
+import desktop as g
 class Commands(unittest.TestCase):
     def test_check_requires_consent(self):
         with self.assertRaises(ValueError):g.build_command('.', 'AI compatibility')

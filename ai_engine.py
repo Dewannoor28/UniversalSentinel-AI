@@ -1,4 +1,4 @@
-"""Read-only inference for locally trained, trusted v9 EMBER bundles.
+"""Read-only inference for locally trained, trusted EMBER bundles.
 No training, network requests, or executable execution. Fail closed on schema/parity errors.
 """
 import csv, os, json, math, re, zipfile

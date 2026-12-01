@@ -1,11 +1,11 @@
-UniversalSentinel v10 — static testing preview
+UniversalSentinel — static testing preview
 Windows: extract entire ZIP, open UniversalSentinel.exe; or approved Setup.exe.
 Linux: extract entire tar.gz, run ./UniversalSentinel/UniversalSentinel.
 macOS: extract entire ZIP, open UniversalSentinel.app, retain worker folder.
 Android: debug test APK; install only on approved test phone (Android 8+).
 Choose Safe demo first; select Custom file/folder and a harmless folder.
 Reports: Report folder button shows actual location. Default workspace is
-UniversalSentinel_Reports in your home directory, Scan_Reports_v10 underneath.
+UniversalSentinel_Reports in your home directory, Scan_Reports underneath.
 Incomplete / Skipped lists reasons. Stop produces a partial report.
 Static version has no trained AI models or populated real-malware hash list.
 Read-only triage, no automatic deletion, not a replacement for endpoint protection.

@@ -1,7 +1,7 @@
 import tempfile, unittest
 from pathlib import Path
 from unittest.mock import patch
-import desktop_v7 as gui
+import desktop as gui
 
 class PublicTest(unittest.TestCase):
     def test_public_without_external_python(self):

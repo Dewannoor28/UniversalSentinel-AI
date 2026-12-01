@@ -1,7 +1,7 @@
 import tempfile,unittest,sys
 from pathlib import Path
 from unittest.mock import patch
-import desktop_v7 as gui
+import desktop as gui
 class SourcePreview(unittest.TestCase):
     def test_source_worker(self):
         with tempfile.TemporaryDirectory() as d,patch.object(gui,'PUBLIC',True),patch.object(gui,'SOURCE_PREVIEW',True):

@@ -3,9 +3,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: New release tag (e.g. v10.0.0-preview)
+        description: New release tag (semantic version, e.g. v1.0.0-preview)
         required: true
-        default: v10.0.0-preview
+        default: v1.0.0-preview
 permissions:
   contents: read
 jobs:
@@ -41,7 +41,7 @@ jobs:
           python -m unittest discover -s tests -p 'test_sentinel.py'
           python -m unittest discover -s tests -p 'test_universal.py'
           python -m unittest discover -s tests -p 'test_public_release.py'
-          python -m unittest discover -s tests -p 'test_v10_coverage.py'
+          python -m unittest discover -s tests -p 'test_coverage.py'
           python -m unittest discover -s tests -p 'test_source_preview.py'
       - name: Windows standalone installer and portable package
         if: runner.os == 'Windows'
@@ -72,7 +72,7 @@ jobs:
           gradle --no-daemon assembleDebug
           cd ..
           mkdir -p release_output
-          cp Android_App/app/build/outputs/apk/debug/app-debug.apk release_output/UniversalSentinel-Static-v10-Android-test.apk
+          cp Android_App/app/build/outputs/apk/debug/app-debug.apk release_output/UniversalSentinel-Static-Android-test.apk
       - uses: actions/upload-artifact@v4
         with:
           name: android-test
@@ -98,4 +98,4 @@ jobs:
           set -euo pipefail
           [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$ ]] || { echo 'Invalid tag'; exit 1; }
           (cd assets && sha256sum * > SHA256SUMS.txt)
-          gh release create "$RELEASE_TAG" assets/* --draft --target "$GITHUB_SHA" --title "UniversalSentinel $RELEASE_TAG — v10 static testing preview" --notes-file RELEASE_NOTES.md
+          gh release create "$RELEASE_TAG" assets/* --draft --target "$GITHUB_SHA" --title "UniversalSentinel $RELEASE_TAG — static testing preview" --notes-file RELEASE_NOTES.md
