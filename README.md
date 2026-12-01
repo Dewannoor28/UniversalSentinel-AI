@@ -262,6 +262,10 @@ Android 8.0 (API 26) or later is required. The mobile application is separate fr
 
 ### Option B — Build the APK locally on a computer
 
+**Windows x64 one-click build (recommended for first-time local builders):** Double-click `BUILD_ANDROID_ONE_CLICK.bat` in the extracted repository root, or run it from CMD. Keep the companion `BUILD_ANDROID_ONE_CLICK.ps1` beside it. The launcher downloads and verifies official JDK 17, Gradle 8.9 and Android command-line tools into a per-user cache, prompts for SDK licenses, installs API 35 and build tools 35.0.0, runs Java scanner tests, builds and verifies the debug APK, and opens `release_output/`. Internet access and several GB of free disk space are needed on the first run. No Android Studio or permanent PATH changes are required. Review the scripts before running; if Windows policy blocks the script, follow your organization's approved procedure. The output is `release_output/UniversalSentinel-Android.apk`, with a checksum file. Optionally confirm ADB installation on your own connected, authorized phone. The build log is `%LOCALAPPDATA%\UniversalSentinel\AndroidBuild\build.log`. This Windows bootstrap has not yet been tested end-to-end on Windows.
+
+The manual setup below remains available for all build hosts.
+
 #### 1. Install the build prerequisites
 
 | Component | Required configuration |
