@@ -6,7 +6,7 @@ UniversalSentinel brings file inspection, application scanning and security evid
 
 [Download source code](https://github.com/Dewannoor28/UniversalSentinel-AI/archive/refs/heads/main.zip) | [Android APK / Releases](https://github.com/Dewannoor28/UniversalSentinel-AI/releases) | [Report an issue](https://github.com/Dewannoor28/UniversalSentinel-AI/issues)
 
-**Using an Android phone?** Open the Releases page and look for **UniversalSentinel Android — testing APK**. Download `UniversalSentinel-Android.apk` under Assets once published. No computer, Python or Gradle is needed to install the APK. See [Android installation](#android) for details.
+**Using an Android phone?** [Download UniversalSentinel Android APK](https://github.com/Dewannoor28/UniversalSentinel-AI/releases/download/android-test-46685916058-1/UniversalSentinel-Android.apk) ([SHA-256 checksum](https://github.com/Dewannoor28/UniversalSentinel-AI/releases/download/android-test-46685916058-1/SHA256SUMS.txt)). Android 8.0 or later. No computer, Python or Gradle is needed to install the APK. This is a debug-signed testing build; physical-device testing is still pending. You can also build your own APK from source. See [Android installation](#android) for details.
 
 ## Contents
 
@@ -253,6 +253,8 @@ Test builds may be unsigned or unnotarized. If macOS or your organization's secu
 Android 8.0 (API 26) or later is required. The mobile application is separate from the desktop interface. Python, Git, Gradle and Android Studio are not required on the phone itself.
 
 ### Option A — Install an existing APK
+
+[Download the ready-to-install Android APK](https://github.com/Dewannoor28/UniversalSentinel-AI/releases/download/android-test-46685916058-1/UniversalSentinel-Android.apk) · [SHA-256 checksum](https://github.com/Dewannoor28/UniversalSentinel-AI/releases/download/android-test-46685916058-1/SHA256SUMS.txt)
 
 1. Open [Releases](https://github.com/Dewannoor28/UniversalSentinel-AI/releases) on the phone.
 2. Open a release titled **UniversalSentinel Android — testing APK**, expand **Assets**, and download `UniversalSentinel-Android.apk`. Do not download Source code (zip) to install the phone app. If no APK is available yet, check the [Android build workflow](https://github.com/Dewannoor28/UniversalSentinel-AI/actions/workflows/android.yml) or follow Option B or C below.
