@@ -6,7 +6,7 @@ UniversalSentinel brings file inspection, application scanning and security evid
 
 [Download source code](https://github.com/Dewannoor28/UniversalSentinel-AI/archive/refs/heads/main.zip) | [Android APK / Releases](https://github.com/Dewannoor28/UniversalSentinel-AI/releases) | [Report an issue](https://github.com/Dewannoor28/UniversalSentinel-AI/issues)
 
-**Using an Android phone?** [Download UniversalSentinel Android APK](https://github.com/Dewannoor28/UniversalSentinel-AI/releases/download/android-test-46685916058-1/UniversalSentinel-Android.apk) ([SHA-256 checksum](https://github.com/Dewannoor28/UniversalSentinel-AI/releases/download/android-test-46685916058-1/SHA256SUMS.txt)). Android 8.0 or later. No computer, Python or Gradle is needed to install the APK. This is a debug-signed testing build; physical-device testing is still pending. You can also build your own APK from source. See [Android installation](#android) for details.
+**Using an Android phone?** [Download UniversalSentinel Android APK](https://github.com/Dewannoor28/UniversalSentinel-AI/releases/download/android-test-46685916058-1/UniversalSentinel-Android.apk) ([SHA-256 checksum](https://github.com/Dewannoor28/UniversalSentinel-AI/releases/download/android-test-46685916058-1/SHA256SUMS.txt)). Android 8.0 or later. No computer, Python or Gradle is needed to install the APK. This is a debug-signed testing build; physical-device testing is still pending. You can also build your own APK from source. See [Android installation](#android) for details. The same APK is also available in the [main repository file list](https://github.com/Dewannoor28/UniversalSentinel-AI/blob/main/UniversalSentinel-Android.apk). Open the file and choose Download raw file.
 
 ## Contents
 
