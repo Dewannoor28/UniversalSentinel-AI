@@ -20,7 +20,7 @@ with tempfile.TemporaryDirectory() as tmp:
     end=time.monotonic()+35
     while time.monotonic()<end and (app.busy or not app.report_view.rows):
         root.update();time.sleep(.05)
-    assert not app.busy and len(app.report_view.rows)==5,'Safe demo did not load native report'
+    assert not app.busy and sum(not r.get('archive_member') for r in app.report_view.rows)==5 and any(r.get('archive_member') for r in app.report_view.rows),'Safe demo did not load native report'
     assert app.tabs.index(app.tabs.select())==1,'Report did not open in app'
     assert before==(root.winfo_width(),root.winfo_height()),'window resized after scan'
     assert (app.report_dir/'recommendations.csv').is_file()

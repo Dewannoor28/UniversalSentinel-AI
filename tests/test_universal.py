@@ -35,4 +35,72 @@ class Tests(unittest.TestCase):
         p=self.p/'script.sh'; target=self.p/'should-not-exist'; p.write_text('#!/bin/sh\ntouch '+str(target)); self.sc.scan(p); self.assertFalse(target.exists())
     def test_low_indicator(self):
         p=self.p/'a.txt'; p.write_text('eval(x)'); self.assertEqual(self.sc.scan(p)['status'],'Review')
+    def test_member_hash_detection(self):
+        import hashlib
+        payload=b'harmless synthetic hash fixture'
+        self.sc.hashes[hashlib.sha256(payload).hexdigest()]='Synthetic member match'
+        p=self.p/'members.zip'
+        with zipfile.ZipFile(p,'w',compression=zipfile.ZIP_DEFLATED) as z:
+            z.writestr('nested/setup.exe',payload)
+            z.writestr('normal.txt',b'hello')
+        r=self.sc.scan(p)
+        self.assertEqual(r['status'],'Detection')
+        m=r['archive_members'][0]
+        self.assertEqual(m['status'],'Detection')
+        self.assertEqual(m['sha256'],hashlib.sha256(payload).hexdigest())
+        self.assertTrue(m['path'].endswith('!archive!nested/setup.exe'))
+        self.assertEqual(r['archive_members'][1]['status'],'No indicators')
+    def test_member_ai_alert_and_report(self):
+        from report_advice import annotate,entries
+        p=self.p/'model.zip'
+        with zipfile.ZipFile(p,'w',compression=zipfile.ZIP_DEFLATED) as z:
+            z.writestr('document.pdf',b'%PDF-1.4 harmless fixture')
+        def mocked(data,name):
+            self.assertTrue(data.startswith(b'%PDF-'))
+            self.assertEqual(name,'document.pdf')
+            return {'status':'evaluated','probability':.91,'threshold':.5,'dataset':'MOCK','model':'mock', 'prediction':'ML review'}
+        self.sc.member_ai=mocked
+        r=self.sc.scan(p);m=r['archive_members'][0]
+        self.assertEqual(r['status'],'Review');self.assertEqual(m['status'],'Review')
+        self.assertEqual(m['ml_score'],.91)
+        d={'files':[r]};annotate(d)
+        self.assertEqual(len(list(entries(d))),2)
+        self.assertTrue(m['recommendation']['ai_evaluated'])
+        self.assertIn('avoid extracting',m['recommendation']['reason'])
+    def test_unsafe_path_no_extraction(self):
+        p=self.p/'unsafe.zip'
+        target=self.p/'outside.txt'
+        with zipfile.ZipFile(p,'w') as z:z.writestr('../outside.txt',b'harmless')
+        r=self.sc.scan(p)
+        self.assertEqual(r['status'],'Review')
+        self.assertFalse(target.exists())
+        self.assertTrue(any('Unsafe archive' in f['name'] for f in r['archive_members'][0]['findings']))
+    def test_budget_records_incomplete(self):
+        p=self.p/'budget.zip'
+        with zipfile.ZipFile(p,'w') as z:
+            z.writestr('large.txt',b'abcde');z.writestr('small.txt',b'hi')
+        with patch.object(u,'ARCHIVE_BUDGET',3):
+            r=self.sc.scan(p)
+        self.assertEqual(r['archive_members'][0]['status'],'Incomplete')
+        self.assertEqual(r['archive_members'][1]['status'],'No indicators')
+        self.assertTrue(r['warnings'])
+    def test_nested_member_hash(self):
+        import hashlib
+        payload=b'nested harmless fixture'
+        inner=io.BytesIO()
+        with zipfile.ZipFile(inner,'w') as z:z.writestr('payload.bin',payload)
+        p=self.p/'outer.zip'
+        with zipfile.ZipFile(p,'w') as z:z.writestr('inner.zip',inner.getvalue())
+        self.sc.hashes[hashlib.sha256(payload).hexdigest()]='Nested synthetic match'
+        r=self.sc.scan(p)
+        self.assertEqual(r['status'],'Detection')
+        self.assertTrue(any(m['status']=='Detection' and 'inner.zip!payload.bin' in m['path'] for m in r['archive_members']))
+    def test_member_ai_budget(self):
+        p=self.p/'many.zip'
+        with zipfile.ZipFile(p,'w') as z:
+            for i in range(65):z.writestr(str(i)+'.pdf',b'%PDF-1.4 synthetic')
+        self.sc.member_ai=lambda data,name:{'status':'evaluated','probability':.1,'threshold':.5}
+        r=self.sc.scan(p)
+        self.assertEqual(sum(m['engines']['EMBER_AI']['status']=='evaluated' for m in r['archive_members']),64)
+        self.assertEqual(r['archive_members'][-1]['status'],'Incomplete')
 if __name__=='__main__': unittest.main()

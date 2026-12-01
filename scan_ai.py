@@ -1,5 +1,5 @@
 """Unified launch adapter for read-only scanning and trained models."""
-import argparse, sys, os, json
+import argparse, sys, os, json, tempfile, re
 from pathlib import Path
 import ai_engine, universal, sentinel
 
@@ -22,8 +22,16 @@ def main():
     # Hook only in this process. scanner modules remain available for signature-only use.
     if a.mode=='desktop':
         original=universal.Scanner.scan; init=universal.Scanner.__init__
+        def assess_member(data,name):
+            # Only a sanitized display basename is retained for APK split routing.
+            # No archive-supplied directories or executable launches.
+            base=re.sub(r'[^A-Za-z0-9._-]','_',name.rsplit('/',1)[-1])[:120].rstrip('. ') or 'member.bin'
+            with tempfile.TemporaryDirectory(prefix='sentinel-member-') as td:
+                f=Path(td)/('000_'+base)
+                f.write_bytes(data)
+                return ai.assess(f,8)
         def wrap_init(self,args):
-            init(self,args); self.notes.append('AI: '+('trusted local EMBER models enabled; unsupported files are signature/heuristic only' if ai.enabled else 'off')); self.notes.append('ML scores are review evidence, not confirmed malware. XAI is group sensitivity, not SHAP.'); self.notes.append('Raw-file extraction parity is not independently validated.')
+            init(self,args); self.member_ai=assess_member if ai.enabled and args.mode!='demo' else None; self.notes.append('AI: '+('trusted local EMBER models enabled; unsupported files are signature/heuristic only' if ai.enabled else 'off')); self.notes.append('ML scores are review evidence, not confirmed malware. XAI is group sensitivity, not SHAP.'); self.notes.append('Raw-file extraction parity is not independently validated.')
         def wrap(self,path):
             r=original(self,path)
             q=ai.assess(path,min(self.args.max_mb,100)) if self.args.mode!='demo' else {'status':'off in synthetic demo'}

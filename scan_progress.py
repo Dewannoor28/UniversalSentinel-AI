@@ -27,7 +27,7 @@ class Progress:
     def record(self,r):
         with self.journal.open('a',encoding='utf8') as f:f.write(json.dumps(r,ensure_ascii=True)+'\n')
         s=r.get('status','').lower();self.counts['review']+=int('review' in s);self.counts['detection']+=int(s=='detection');self.counts['incomplete']+=int(bool(r.get('warnings') or r.get('partial') or r.get('errors') or s=='incomplete'))
-        files=r.get('files',[r]);self.counts['ai_evaluated']+=sum(x.get('engines',{}).get('EMBER_AI',{}).get('status')=='evaluated' for x in files)
+        files=r.get('files',[r])+r.get('archive_members',[]);self.counts['ai_evaluated']+=sum(x.get('engines',{}).get('EMBER_AI',{}).get('status')=='evaluated' for x in files)
 
 def safe(value):
     value=str(value)
@@ -38,6 +38,8 @@ def coverage_rows(data):
         if r.get('warnings') or r.get('status')=='Incomplete':
             for w in r.get('warnings') or ['Incomplete: see full report']:
                 yield (r['path'],r['status'],w)
+        for m in r.get('archive_members',[]):
+            for w in m.get('warnings',[]):yield (m['path'],m['status'],w)
     for p in data.get('packages',[]):
         for err in p.get('errors',[]):yield (p.get('package',''),'Incomplete',err)
         for r in p.get('files',[]):

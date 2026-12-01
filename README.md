@@ -30,7 +30,7 @@ There are two ways to use UniversalSentinel:
 1. **Source package:** download, extract and run a launcher after installing the platform prerequisites.
 2. **Compiled package:** download a compatible installer, portable archive or Android APK from [Releases](https://github.com/Dewannoor28/UniversalSentinel-AI/releases), when one has been published. These packages do not need the Python development environment.
 
-The source ZIP is not a compiled installer and does not contain an APK. A release must be built and tested before it is published.
+The source ZIP is not a compiled desktop installer; the repository also includes the published Android testing APK. A release must be built and tested before it is published.
 
 ### Quick setup
 
@@ -416,6 +416,16 @@ The desktop scanner can inspect accessible regular files, regardless of their ex
 | Documents | .pdf, .doc, .xls, .ppt, .docx, .xlsx, .pptx | Raw content inspection; ZIP-based Office formats also receive bounded archive inspection |
 | ZIP-based archives and packages | .zip, .jar, .xpi, .ipa | Hashing and bounded archive-member inspection, including supported nested ZIP containers |
 | Other files | .txt, images, audio, video, other accessible files | General hash and raw-byte checks; no specialized media analysis |
+
+### ZIP and nested archive scanning (desktop)
+
+Choose **Custom file / folder**, select a ZIP file and start the scan. No manual extraction is required. The scanner checks bounded decompressed members individually, records their SHA-256 hashes and static findings, checks the configured hash list and optional YARA rules, and records unsafe member paths. The optional ClamAV engine continues to inspect the containing file according to its own configuration.
+
+For the trusted local AI workflow, eligible embedded PE (Win32, Win64, .NET), ELF, PDF and APK files can also be evaluated by the existing format-specific models. The public static edition does not include these models. Model alerts require review, not automatic malware confirmation. Model route failures, unsupported formats and skipped AI attempts are reported explicitly.
+
+The in-app Security report includes separate rows with archive-member paths (for example, `download.zip!archive!inner.zip!file.pdf`), per-member SHA-256, evidence, available AI score/threshold and recommended action. Choose **Archive members** to filter those rows. The containing archive reflects detections and review alerts from its members. Individual results are retained in `report.json` and `recommendations.csv`; top-level scan counts still count input files rather than every archive member.
+
+Safety limits: 8 MiB per member, 32 MiB total decompressed bytes (including nested levels), 2,000 file entries, two nested recursion levels and at most 64 model-candidate attempts per input archive. Encrypted, oversized, expansion-limited or unreadable members and uninspected remaining entries are reported as incomplete coverage. AI uses short-lived files under a private temporary directory with sanitized names; archive paths are never extracted to the user's filesystem and files are not executed or automatically deleted. The native Android APK is unchanged and has narrower inspection capability. This feature cannot guarantee detection of all malware.
 
 Non-ZIP archive formats such as RAR and 7z receive general file checks, not full archive extraction. Office macros, PDF scripts and installer internals are not comprehensively decoded by the built-in scanner. An IPA can be checked as an archive on a desktop computer; this is not native iOS application scanning.
 

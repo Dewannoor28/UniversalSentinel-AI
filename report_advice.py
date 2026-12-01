@@ -3,7 +3,9 @@ import csv
 from pathlib import Path
 
 def entries(data):
-    yield from data.get('files', [])
+    for r in data.get('files', []):
+        yield r
+        yield from r.get('archive_members',[])
     yield from data.get('packages', [])
 
 def target(record):
@@ -40,6 +42,10 @@ def assess(record, demo=False):
             reason+=' System application: never remove system components manually.'
         else:
             reason+=' Remove only a verified unwanted file or app using approved quarantine/uninstall tools; do not delete OS files manually.'
+    if record.get('archive_member') and level in ('High priority','Review'):
+        reason+=' This is a member inside an archive: avoid extracting or opening it; verify the containing archive before any approved action.'
+    if record.get('archive_members'):
+        explanations.append('Archive members recorded: '+str(len(record['archive_members']))+'; select individual member rows for hashes, evidence and AI results.')
     if warnings and level!='Incomplete': reason+=' Coverage warnings also apply.'
     if hidden: reason+=' Hidden/no-launcher metadata alone is not a malware indicator.'
     for f in findings:

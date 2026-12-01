@@ -161,21 +161,75 @@ class Scanner:
                 try:
                     for m in self.yara.match(data=data,timeout=3): hit('YARA: '+m.rule,25,where)
                 except Exception as e: warn('YARA member: '+str(e))
+        members=r['archive_members']=[]
+        member_ai=getattr(self,'member_ai',None)
+        ai_calls=0
         def archive(source,where,depth=0):
+            nonlocal ai_calls
             try:
                 with zipfile.ZipFile(source) as z:
                     for x in z.infolist():
                         if x.is_dir(): continue
                         budget[1]+=1
-                        if budget[1]>2000 or budget[0]<=0: warn('Archive budget exceeded'); return
+                        if budget[1]>2000:
+                            warn('Archive entry limit exceeded: remaining members unscanned'); return
                         label=where+'!'+x.filename[:200]
-                        if x.flag_bits&1 or x.file_size>min(LIMIT,budget[0]) or (x.file_size>1024*1024 and x.file_size/max(1,x.compress_size)>200): warn('Skipped encrypted/large member: '+label); continue
-                        with z.open(x) as f: data=f.read(min(LIMIT,budget[0])+1)
-                        if len(data)>min(LIMIT,budget[0]): warn('Archive read limit'); continue
-                        budget[0]-=len(data); content(data,label)
+                        m={'path':str(p)+'!'+label,'archive_member':True,'member_name':x.filename[:200],
+                           'type':'Unknown','size':x.file_size,'sha256':'','status':'Incomplete','score':0,
+                           'findings':[],'warnings':[],'engines':{},'ml_score':None}
+                        members.append(m)
+                        def mh(name,weight,kind='heuristic',evidence=None):
+                            m['findings'].append(dict(name=name,weight=weight,kind=kind,evidence=evidence or label))
+                            hit(name,weight,label,kind)
+                        def mw(reason):
+                            m['warnings'].append(reason);warn(label+': '+reason)
+                        name=x.filename.replace('\\','/')
+                        if name.startswith('/') or re.match(r'^[A-Za-z]:',name) or '..' in name.split('/') or stat.S_ISLNK(x.external_attr>>16):
+                            mh('Unsafe archive member path or link',15)
+                        if budget[0]<=0 or x.flag_bits&1 or x.file_size>min(LIMIT,budget[0]) or (x.file_size>1024*1024 and x.file_size/max(1,x.compress_size)>200):
+                            mw('Skipped encrypted, oversized or expansion-limited member')
+                            continue
+                        try:
+                            with z.open(x) as f: data=f.read(min(LIMIT,budget[0])+1)
+                            if len(data)>min(LIMIT,budget[0]):
+                                budget[0]=0;mw('Archive read limit');continue
+                        except Exception as e:
+                            mw('Member read error: '+str(e)[:180]);continue
+                        budget[0]-=len(data)
+                        m['sha256']=hashlib.sha256(data).hexdigest()
+                        m['type']=file_type(data[:65536],Path(name.rsplit('/',1)[-1] or 'member'))
+                        if m['sha256'] in self.hashes:
+                            mh(self.hashes[m['sha256']],100,'signature')
+                        if MARKER in data: mh('Harmless test marker',0,'test')
+                        for rule,pat,w in PATTERNS:
+                            if pat.search(data): mh(rule,w)
+                        if self.yara:
+                            try:
+                                for match in self.yara.match(data=data,timeout=3): mh('YARA: '+match.rule,25)
+                            except Exception as e: mw('YARA member: '+str(e)[:180])
+                        # Model callback only receives bounded bytes; never extract to archive-controlled paths.
+                        if member_ai:
+                            candidate=data.startswith((b'MZ',b'\x7fELF',b'%PDF-',b'PK\x03\x04'))
+                            if candidate and ai_calls>=64:
+                                q={'status':'skipped','reason':'Per-archive AI attempt budget (64)'}
+                            elif candidate:
+                                ai_calls+=1
+                                try:q=member_ai(data,name)
+                                except Exception as e:q={'status':'error','reason':str(e)[:200]}
+                            else:q={'status':'unsupported','reason':'No supported file signature'}
+                            m['engines']['EMBER_AI']=q
+                            if q['status']=='evaluated':
+                                m['ml_score']=round(q['probability'],6)
+                                if q['probability']>=q['threshold']:
+                                    mh('ML archive member review threshold',25,evidence=label+' | '+q.get('dataset','')+' / '+q.get('model',''))
+                            elif q['status'] in ('error','skipped'):
+                                mw('AI: '+q.get('reason','unavailable'))
                         if data.startswith(b'PK\x03\x04'):
                             if depth<2: archive(io.BytesIO(data),label,depth+1)
-                            else: warn('Nested archive depth limit: '+label)
+                            else: mw('Nested archive depth limit')
+                        m['score']=min(100,sum({f['name']:f['weight'] for f in m['findings']}.values()))
+                        kinds={f['kind'] for f in m['findings']}
+                        m['status']='Detection' if 'signature' in kinds else 'Review' if m['score']>=15 else 'Test marker' if 'test' in kinds else 'Incomplete' if m['warnings'] else 'Review' if m['findings'] else 'No indicators'
             except Exception as e: warn('Archive parse error: '+str(e)[:180])
         try:
             st=p.stat(); r['size']=st.st_size
@@ -225,6 +279,15 @@ class Scanner:
         r['score']=min(100,sum({x['name']:x['weight'] for x in r['findings']}.values()))
         kinds={x['kind'] for x in r['findings']}
         r['status']='Detection' if 'signature' in kinds else 'Review' if r['score']>=15 else 'Test marker' if 'test' in kinds else 'Incomplete' if r['warnings'] else 'Review' if r['findings'] else 'No indicators'
+        # Preserve member evidence even when the compact parent finding/warning list is capped.
+        if any(m['status']=='Detection' for m in members):
+            r['status']='Detection';r['score']=100
+            if not any(f['kind']=='signature' for f in r['findings']):
+                r['findings'].append(dict(name='Archive member signature match',weight=100,kind='signature',evidence='See individual archive member records'))
+        elif any(m['status']=='Review' for m in members) and r['status']!='Detection':
+            r['status']='Review'
+        elif any(m['status']=='Incomplete' for m in members) and r['status']=='No indicators':
+            r['status']='Incomplete'
         return r
 
 def report(out,data):

@@ -13,7 +13,7 @@ class ReportView(ttk.Frame):
         self.columnconfigure(0,weight=1);self.rowconfigure(3,weight=3);self.rowconfigure(5,weight=2)
         ttk.Label(self,textvariable=self.info,width=55,anchor='w').grid(row=0,column=0,sticky='ew')
         controls=ttk.Frame(self);controls.grid(row=1,column=0,sticky='ew',pady=4);controls.columnconfigure(1,weight=1)
-        combo=ttk.Combobox(controls,textvariable=self.filter,state='readonly',width=18,values=('Priority / review','All results','Incomplete','No indicators','Demo / test'));combo.grid(row=0,column=0)
+        combo=ttk.Combobox(controls,textvariable=self.filter,state='readonly',width=18,values=('Priority / review','All results','Archive members','Incomplete','No indicators','Demo / test'));combo.grid(row=0,column=0)
         combo.bind('<<ComboboxSelected>>',lambda e:self.refresh())
         search=ttk.Entry(controls,textvariable=self.search,width=16);search.grid(row=0,column=1,sticky='ew',padx=4);search.bind('<Return>',lambda e:self.refresh())
         ttk.Button(controls,text='Search',command=self.refresh).grid(row=0,column=2)
@@ -47,6 +47,7 @@ class ReportView(ttk.Frame):
         for i,r in enumerate(self.rows):
             a=self.advice(r);p=a['priority']
             if mode=='Priority / review' and p not in ('High priority','Review','Incomplete'):continue
+            if mode=='Archive members' and not r.get('archive_member'):continue
             if mode=='Incomplete' and not (p=='Incomplete' or a['warnings']):continue
             if mode=='No indicators' and p!='No indicators':continue
             if mode=='Demo / test' and p not in ('Demo','Test'):continue
