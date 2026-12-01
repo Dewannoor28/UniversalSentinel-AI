@@ -80,7 +80,7 @@ class App:
         stats=ttk.Frame(outer); stats.pack(fill='x')
         for i,(en,bn,var) in enumerate([('Scanned items','স্ক্যান করা ফাইল',self.count),('Review alerts','যাচাই প্রয়োজন',self.review),('Signature matches*','সিগনেচার মিল*',self.detect),('Coverage warnings*','অসম্পূর্ণ / সতর্কতা',self.cover)]):
             stats.columnconfigure(i,weight=1,uniform='stats'); card=ttk.Frame(stats,style='Card.TFrame',padding=(14,10)); card.grid(row=0,column=i,sticky='nsew',padx=(0,8 if i<3 else 0)); self.label(card,en,bn,style='Card.TLabel').pack(anchor='w'); ttk.Label(card,textvariable=var,style='Stat.TLabel',width=14,anchor='w').pack(anchor='w',pady=(4,0))
-        body=ttk.Frame(outer); body.pack(fill='both',expand=True,pady=(18,8)); body.columnconfigure(0,weight=2,minsize=390); body.columnconfigure(1,weight=3); body.rowconfigure(0,weight=1)
+        self.tabs=ttk.Notebook(outer); self.tabs.pack(fill='both',expand=True,pady=(12,6)); body=ttk.Frame(self.tabs,padding=10); self.tabs.add(body,text=self.tr('Scan center','স্ক্যান কেন্দ্র')); body.columnconfigure(0,weight=2,minsize=390); body.columnconfigure(1,weight=3); body.rowconfigure(0,weight=1)
         left=ttk.Frame(body,padding=(0,0,18,0)); left.grid(row=0,column=0,sticky='nsew'); right=ttk.Frame(body); right.grid(row=0,column=1,sticky='nsew'); right.columnconfigure(0,weight=1,minsize=420); right.rowconfigure(1,weight=1)
         self.label(left,'Scan setup','স্ক্যান সেটআপ',style='Section.TLabel').pack(anchor='w',pady=(0,10))
         self.entry(left,'Report workspace' if PUBLIC else 'Model location (not scan target)','রিপোর্ট ফোল্ডার' if PUBLIC else 'মডেলের ঠিকানা (স্ক্যানের নয়)',self.root,lambda:self.choose(self.root,True)); self.label(left,'Scan mode','স্ক্যানের ধরন').pack(anchor='w',pady=(10,3)); self.modebox=ttk.Combobox(left,state='readonly'); self.modebox.pack(fill='x'); self.modebox.bind('<<ComboboxSelected>>',self.mode_selected); self.refresh_modes()
@@ -90,7 +90,7 @@ class App:
             self.ai_check.configure(state='disabled'); self.xai_check.configure(state='disabled'); self.trust.set(False); self.xai.set(False)
             self.label(left,'Static preview: no trained AI models included.','স্ট্যাটিক সংস্করণ: প্রশিক্ষিত AI মডেল নেই।',style='Muted.TLabel',wraplength=375).pack(anchor='w')
         buttons=ttk.Frame(left); buttons.pack(fill='x'); self.start=ttk.Button(buttons,style='Accent.TButton',command=self.run); self.start.pack(side='left',fill='x',expand=True); self.stop=self.button(buttons,'Stop','বন্ধ করুন',self.cancel,state='disabled'); self.stop.pack(side='left',padx=(6,0)); self.pause_btn=self.button(buttons,'Pause','বিরতি',self.pause_scan,state='disabled'); self.pause_btn.pack(side='left',padx=(6,0))
-        self.label(right,'Scan activity and report','স্ক্যান ও রিপোর্ট',style='Section.TLabel').grid(row=0,column=0,sticky='w',pady=(0,10)); self.tabs=ttk.Notebook(right); self.tabs.grid(row=1,column=0,sticky='nsew'); logframe=ttk.Frame(self.tabs); self.tabs.add(logframe,text=self.tr('Live activity','লাইভ কার্যক্রম')); self.report_view=ReportView(self.tabs); self.tabs.add(self.report_view,text=self.tr('Security report','নিরাপত্তা রিপোর্ট')); logframe.rowconfigure(0,weight=1); logframe.columnconfigure(0,weight=1)
+        self.label(right,'Live activity','লাইভ কার্যক্রম',style='Section.TLabel').grid(row=0,column=0,sticky='w',pady=(0,10)); logframe=ttk.Frame(right); logframe.grid(row=1,column=0,sticky='nsew'); logframe.rowconfigure(0,weight=1); logframe.columnconfigure(0,weight=1)
         self.log=tk.Text(logframe,wrap='word',height=10,width=35,relief='flat',padx=14,pady=14,font=('TkFixedFont',10),state='disabled',highlightthickness=1); self.log.grid(row=0,column=0,sticky='nsew'); scroll=ttk.Scrollbar(logframe,command=self.log.yview); scroll.grid(row=0,column=1,sticky='ns'); self.log['yscrollcommand']=scroll.set
         self.progress=ttk.Progressbar(right,mode='indeterminate',value=0); self.progress.grid(row=2,column=0,sticky='ew',pady=(8,4))
         details=ttk.Frame(right);details.grid(row=3,column=0,sticky='ew');details.columnconfigure(0,weight=1)
@@ -105,6 +105,13 @@ class App:
         self.button(actions,'Incomplete / Skipped','অসম্পূর্ণ / বাদ পড়া',self.open_issues).grid(row=1,column=0,sticky='ew',padx=2,pady=2)
         self.button(actions,'Scan history','স্ক্যানের ইতিহাস',self.history).grid(row=1,column=1,sticky='ew',padx=2,pady=2)
         for i in range(2):actions.columnconfigure(i,weight=1)
+        report_page=ttk.Frame(self.tabs,padding=(10,6));self.tabs.add(report_page,text=self.tr('Security report','নিরাপত্তা রিপোর্ট'))
+        report_actions=ttk.Frame(report_page);report_actions.pack(fill='x',pady=(0,4))
+        self.button(report_actions,'Back to scan','স্ক্যান কেন্দ্রে ফিরুন',lambda:self.tabs.select(0)).pack(side='left',padx=(0,6))
+        self.button(report_actions,'Report folder','রিপোর্ট ফোল্ডার',self.open_report_folder).pack(side='left',padx=(0,6))
+        self.button(report_actions,'Incomplete / Skipped','অসম্পূর্ণ / বাদ পড়া',self.open_issues).pack(side='left',padx=(0,6))
+        self.button(report_actions,'Scan history','স্ক্যানের ইতিহাস',self.history).pack(side='left')
+        self.report_view=ReportView(report_page);self.report_view.pack(fill='both',expand=True)
         ttk.Separator(outer).pack(fill='x',pady=(4,8)); self.label(outer,'Local analysis  •  '+platform.system()+'  •  No indicators is not a safety guarantee.','স্থানীয় বিশ্লেষণ  •  '+platform.system()+'  •  কোনো সংকেত না পাওয়া নিরাপত্তার নিশ্চয়তা নয়।',style='Muted.TLabel').pack(anchor='w')
         self.mode_changed(); self.apply_theme(); self.status.set(self.tr('Ready · no scan running','প্রস্তুত · কোনো স্ক্যান চলছে না')); self.write(self.tr('Static preview: start with Safe demo. Android USB requires authorized ADB.','স্ট্যাটিক সংস্করণ: নিরাপদ ডেমো দিয়ে শুরু করুন। Android USB-তে অনুমোদিত ADB প্রয়োজন।') if PUBLIC and not PUBLIC_AI else self.tr('Start with AI compatibility, then Safe demo. Android USB requires authorized ADB.','প্রথমে AI সামঞ্জস্য পরীক্ষা, তারপর নিরাপদ ডেমো চালান। Android USB-তে অনুমোদিত ADB প্রয়োজন।')); win.protocol('WM_DELETE_WINDOW',self.close); win.after(100,self.poll)
     def tr(self,en,bn): return bn if self.lang=='bn' else en
@@ -127,7 +134,7 @@ class App:
     def toggle_language(self):
         self.lang='bn' if self.lang=='en' else 'en'
         for w,en,bn in self.labels:w.configure(text=self.tr(en,bn))
-        self.refresh_modes(); self.mode_changed(); self.tabs.tab(0,text=self.tr('Live activity','লাইভ কার্যক্রম')); self.tabs.tab(1,text=self.tr('Security report','নিরাপত্তা রিপোর্ট')); self.apply_theme(); self.save_prefs()
+        self.refresh_modes(); self.mode_changed(); self.tabs.tab(0,text=self.tr('Scan center','স্ক্যান কেন্দ্র')); self.tabs.tab(1,text=self.tr('Security report','নিরাপত্তা রিপোর্ট')); self.apply_theme(); self.save_prefs()
         if not self.busy:self.status.set(self.tr('Ready · review the activity log','প্রস্তুত · কার্যক্রমের লগ দেখুন'))
     def toggle_theme(self):self.dark=not self.dark; self.apply_theme(); self.save_prefs()
     def apply_theme(self):
@@ -137,7 +144,7 @@ class App:
         self.win.configure(bg=bg); self.win.option_add('*TCombobox*Listbox.background',field); self.win.option_add('*TCombobox*Listbox.foreground',ink); self.win.option_add('*TCombobox*Listbox.selectBackground',bgbutton); self.win.option_add('*TCombobox*Listbox.selectForeground',fgbutton)
         st=self.style; st.configure('.',background=bg,foreground=ink,font=(family,10),bordercolor=line,lightcolor=line,darkcolor=line); st.configure('TFrame',background=bg); st.configure('Card.TFrame',background=panel); st.configure('Card.TLabel',background=panel,foreground=muted); st.configure('Muted.TLabel',foreground=muted); st.configure('Hero.TLabel',font=(family,24,'bold')); st.configure('Section.TLabel',font=(family,13,'bold')); st.configure('Stat.TLabel',background=panel,foreground=ink,font=(family,19,'bold')); st.configure('TButton',background=panel,foreground=ink,padding=(10,7),relief='flat'); st.map('TButton',background=[('active',hover),('disabled',panel)],foreground=[('disabled',muted)]); st.configure('Accent.TButton',background=bgbutton,foreground=fgbutton,font=(family,11,'bold')); st.map('Accent.TButton',background=[('disabled',panel),('active','#666666')],foreground=[('disabled',muted),('active','#ffffff')]); st.configure('TCheckbutton',background=bg,foreground=ink,indicatorcolor=field); st.map('TCheckbutton',background=[('active',bg)],indicatorcolor=[('selected',muted)]); st.configure('TEntry',fieldbackground=field,foreground=ink,insertcolor=ink,padding=5); st.configure('TCombobox',fieldbackground=field,foreground=ink,arrowcolor=ink,padding=5); st.map('TCombobox',fieldbackground=[('readonly',field)],foreground=[('readonly',ink)]); st.configure('Horizontal.TProgressbar',troughcolor=panel,background=ink); st.configure('TSeparator',background=line); st.configure('Vertical.TScrollbar',background=panel,troughcolor=field,arrowcolor=ink); st.map('Vertical.TScrollbar',background=[('active',hover)])
         if hasattr(self,'log'):self.log.configure(bg=panel,fg=ink,insertbackground=ink,highlightbackground=line,highlightcolor=line,font=(family,10))
-        if hasattr(self,'report_view'):self.report_view.text.configure(bg=panel,fg=ink,insertbackground=ink,font=(family,10)); st.configure('Treeview',background=field,fieldbackground=field,foreground=ink,rowheight=24); st.configure('Treeview.Heading',background=panel,foreground=ink)
+        if hasattr(self,'report_view'):self.report_view.text.configure(bg=panel,fg=ink,insertbackground=ink,font=(family,11)); st.configure('Treeview',background=field,fieldbackground=field,foreground=ink,rowheight=max(24,int(tkfont.nametofont('TkDefaultFont').metrics('linespace')*1.45))); st.configure('Treeview.Heading',background=panel,foreground=ink,font=(family,10,'bold')); st.map('Treeview',background=[('selected',bgbutton)],foreground=[('selected',fgbutton)])
         if hasattr(self,'theme_button'):self.theme_button.configure(text=self.tr('Light mode','সাদা থিম') if self.dark else self.tr('Dark mode','কালো থিম'))
     def choose(self,var,folder):
         p=filedialog.askdirectory() if folder else filedialog.askopenfilename();
@@ -287,7 +294,7 @@ class App:
         threading.Thread(target=reader,daemon=True).start()
     def open_latest(self):
         self.tabs.select(1)
-        if not self.report_view.rows and self.report_dir and not self.busy:self.load_native_report()
+        if self.report_view.path.get()=='—' and self.report_dir and not self.busy:self.load_native_report()
     def history(self):
         base=Path(self.root.get())/'Scan_Reports'; base.mkdir(parents=True,exist_ok=True);self.open_path(base)
     def close(self):

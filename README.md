@@ -508,7 +508,7 @@ Check the actual number of processed items and warnings, not just the headline v
 
 ## Scan results and reports
 
-The desktop application automatically opens its **Security report** tab after a scan. No external browser is required. Filter high-priority findings, review alerts, incomplete items or all results; search by file or app and select a row to see the exact path, evidence, suggested action, model score and threshold when evaluated, XAI group sensitivity when available, SHA-256 and coverage warnings. The report location remains visible and copyable. Reports remain read-only; no files or apps are removed automatically.
+The desktop application automatically opens its full-width **Security report** tab after a scan. Select **Back to scan** to return to scan setup and live activity. Scroll the file table horizontally or vertically, select a file to see its full path and evidence, or double-click the row / choose **Full evidence** for a larger native window with copyable details. Input scan counters count top-level files or packages; filtered report rows also include archive members and coverage-related results. No external browser is required. Filter high-priority findings, review alerts, incomplete items or all results; search by file or app and select a row to see the exact path, evidence, suggested action, model score and threshold when evaluated, XAI group sensitivity when available, SHA-256 and coverage warnings. The report location remains visible and copyable. Reports remain read-only; no files or apps are removed automatically.
 
 | Recommendation | Meaning |
 | --- | --- |

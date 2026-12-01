@@ -23,6 +23,17 @@ with tempfile.TemporaryDirectory() as tmp:
     assert not app.busy and sum(not r.get('archive_member') for r in app.report_view.rows)==5 and any(r.get('archive_member') for r in app.report_view.rows),'Safe demo did not load native report'
     assert app.tabs.index(app.tabs.select())==1,'Report did not open in app'
     assert before==(root.winfo_width(),root.winfo_height()),'window resized after scan'
+    root.update_idletasks()
+    assert app.report_view.tree.winfo_height()>=100, 'Report table is clipped'
+    assert app.report_view.text.winfo_height()>=65, 'Evidence panel is clipped'
+    app.report_view.tree.selection_set(app.report_view.tree.get_children()[-1]);app.report_view.detail()
+    assert app.report_view.selected_path.get()!='—'
+    app.tabs.select(0);root.update();app.open_latest();root.update()
+    assert app.tabs.index(app.tabs.select())==1
+    app.report_view.expand_detail();root.update()
+    dialogs=[w for w in app.report_view.winfo_children() if isinstance(w,tk.Toplevel)]
+    assert dialogs and dialogs[0].winfo_viewable(), 'Full evidence window did not open'
+    dialogs[0].destroy()
     assert (app.report_dir/'recommendations.csv').is_file()
     assert app.report_view.advice(app.report_view.rows[0])['priority']=='Demo'
     root.destroy()
