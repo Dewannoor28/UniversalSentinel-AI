@@ -10,7 +10,7 @@ class Commands(unittest.TestCase):
             p=Path(d)/'a b.txt';p.write_text('safe')
             with patch.object(g,'worker_python',return_value=Path(sys.executable)):
                 cmd=g.build_command(d,'Custom file / folder',str(p),True,True,False,15)
-            self.assertIn(str(p),cmd);self.assertIn('--trusted-local-models',cmd);self.assertIn('--xai',cmd);self.assertIn('15',cmd)
+            self.assertEqual(Path(cmd[cmd.index('--path')+1]).resolve(),p.resolve());self.assertIn('--trusted-local-models',cmd);self.assertIn('--xai',cmd);self.assertIn('15',cmd)
     def test_apk_args(self):
         with tempfile.TemporaryDirectory() as d:
             with patch.object(g,'worker_python',return_value=Path(sys.executable)):

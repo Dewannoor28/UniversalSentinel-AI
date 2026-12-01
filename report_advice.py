@@ -35,7 +35,7 @@ def assess(record, demo=False):
         level='Incomplete'; action='Rescan / resolve coverage'; reason='Some inspection was unavailable or incomplete. Do not treat this result as clean.'
     else:
         level='No indicators'; action='Keep / routine monitoring'; reason='No configured indicators triggered in completed checks. This does not establish safety.'
-    if signatures or alerts or indicators:
+    if not demo and (signatures or alerts or indicators):
         if record.get('system') is True:
             reason+=' System application: never remove system components manually.'
         else:
