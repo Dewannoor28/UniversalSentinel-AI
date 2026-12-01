@@ -44,3 +44,5 @@ scan_summary.json
 *.key
 *.ipynb
 Android_App/app/build/
+
+.preview_env-*/

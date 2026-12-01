@@ -1,0 +1,41 @@
+name: Desktop compatibility checks
+on:
+  push:
+    branches: [main]
+    paths:
+      - '*.py'
+      - 'RUN_DESKTOP.*'
+      - 'tests/**'
+      - '.github/workflows/compatibility.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-24.04, python: '3.10'}
+          - {os: ubuntu-24.04, python: '3.11'}
+          - {os: ubuntu-24.04, python: '3.12'}
+          - {os: ubuntu-24.04, python: '3.13'}
+          - {os: ubuntu-24.04, python: '3.14'}
+          - {os: windows-2025, python: '3.10'}
+          - {os: windows-2025, python: '3.14'}
+          - {os: macos-15, python: '3.10'}
+          - {os: macos-15, python: '3.14'}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Check standard-library source launcher
+        run: python launch_preview.py --self-test
+      - name: Linux GUI smoke test
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth
+          xvfb-run -a python tests/gui_smoke.py

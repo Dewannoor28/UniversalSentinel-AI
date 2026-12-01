@@ -32,18 +32,30 @@ There are two ways to use UniversalSentinel:
 
 The source ZIP is not a compiled installer and does not contain an APK. A release must be built and tested before it is published.
 
-### Quick start
+### Quick setup
 
-| Device | One command or action after prerequisites |
-| --- | --- |
-| Windows (Command Prompt) | `RUN_DESKTOP.bat` |
-| Linux (Bash terminal) | `bash RUN_DESKTOP.sh` |
-| macOS (Terminal) | `bash RUN_DESKTOP.sh` |
-| Android phone | Open and install the published APK |
-| Build Android APK on Windows | `Android_App\BUILD_ANDROID.bat` |
-| Build Android APK on Linux/macOS | `bash Android_App/build_android.sh` |
+Download and extract the [source ZIP](https://github.com/Dewannoor28/UniversalSentinel-AI/archive/refs/heads/main.zip). Open a terminal in the extracted folder.
 
-The desktop launchers create an isolated Python environment, install the packages listed in `requirements-release.txt`, check dependency compatibility and start the application. The first run needs an Internet connection; later runs reuse the environment. No model training, Jupyter Notebook or dataset download is required. Install Python 3.12 and its Tk module first. The launchers do not install system packages or change OS security settings.
+| Platform | Quick command or action | Details |
+| --- | --- | --- |
+| Windows CMD | `RUN_DESKTOP.bat` | [Windows setup](#windows) |
+| Linux / Kali / Ubuntu | `bash RUN_DESKTOP.sh` | [Linux setup](#linux) |
+| macOS | `bash RUN_DESKTOP.sh` | [macOS setup](#macos) |
+| Android phone | [Download and install APK](https://github.com/Dewannoor28/UniversalSentinel-AI/releases/download/android-test-46685916058-1/UniversalSentinel-Android.apk) | [Android setup](#android) |
+| Build Android APK on Windows | `BUILD_ANDROID_ONE_CLICK.bat` | [Android setup](#android) |
+| Build Android APK on Linux/macOS | `bash Android_App/build_android.sh` | [Android setup](#android) |
+
+**Desktop prerequisites:** Python 3.10 or newer with Tk and a graphical desktop. Launchers select an available compatible interpreter. The basic static GUI and scanner do not require pip packages or an Internet connection. For expanded APK manifest decoding, run the launcher with `--apk-tools`; this installs the optional Androguard decoder in a Python-version-specific environment. Native packaging with `--build` or `--installer` also installs its own dependencies and may require additional OS tools. Optional libraries may not yet support every Python release. Check [compatibility runs](https://github.com/Dewannoor28/UniversalSentinel-AI/actions/workflows/compatibility.yml) for tested combinations. Android APK installation requires no Python.
+
+**Kali / Debian / Ubuntu:** if Tk is missing, use the distribution's current Python packages:
+
+```bash
+sudo apt update
+sudo apt install -y python3 python3-tk python3-venv
+bash RUN_DESKTOP.sh
+```
+
+Do not replace system Python or force installation of an unavailable Python 3.12 package.
 
 ### Download the source
 
@@ -56,16 +68,21 @@ The usual extracted folder name is `UniversalSentinel-AI-main`. All source comma
 
 ## Windows
 
+**Quick launch:** `RUN_DESKTOP.bat`
+
+<details>
+<summary>Detailed Windows installation, testing and build instructions</summary>
+
 ### Step 1 — Install Python
 
-Download [Python 3.12 for Windows](https://www.python.org/downloads/windows/) from the official website. Select a Python 3.12 x64 installer, include Tcl/Tk and the Python launcher, and enable PATH if offered. Open a new Command Prompt after installation and check:
+Download [Python for Windows](https://www.python.org/downloads/windows/) from the official website. Select a Python 3.10+ x64 installer, include Tcl/Tk and the Python launcher, and enable PATH if offered. Open a new Command Prompt after installation and check:
 
 ```cmd
-py -3.12 --version
-py -3.12 -c "import tkinter; print(tkinter.TkVersion)"
+py -3 --version
+py -3 -c "import tkinter; print(tkinter.TkVersion)"
 ```
 
-The first command should print Python 3.12.x and the second a Tk version. If `py` is unavailable, verify `python --version` and `python -c "import tkinter; print(tkinter.TkVersion)"`; the Windows launcher supports that fallback when the Python launcher is absent.
+The first command should print a Python version of 3.10 or newer and the second a Tk version. If `py` is unavailable, verify `python --version` and `python -c "import tkinter; print(tkinter.TkVersion)"`; the Windows launcher supports that fallback when the Python launcher is absent.
 
 ### Step 2 — Open the extracted folder
 
@@ -86,7 +103,7 @@ If the file is not found, locate the actual extracted directory before continuin
 RUN_DESKTOP.bat
 ```
 
-The first launch installs the required packages. Wait for the security interface to open. Double-clicking `RUN_DESKTOP.bat` in File Explorer also works. In PowerShell, use `.\RUN_DESKTOP.bat` instead.
+The basic launcher opens the security interface without downloading packages. Use RUN_DESKTOP.bat --apk-tools for optional APK manifest decoding. Double-clicking `RUN_DESKTOP.bat` in File Explorer also works. In PowerShell, use `.\RUN_DESKTOP.bat` instead.
 
 ### Step 4 — Verify the installation
 
@@ -114,9 +131,16 @@ RUN_DESKTOP.bat --installer
 
 Outputs are saved under `release_output/`. The portable archive contains `UniversalSentinel.exe` and supporting files. Extract the entire archive, then open the executable. For a Setup executable, follow the installer wizard. Do not move the executable away from its worker or supporting files. A correctly compiled package does not require Python on the target computer.
 
+</details>
+
 ## Linux
 
-The source launcher supports a graphical Linux desktop with Python 3.12, Tk and venv. Ubuntu, Debian and Kali package availability differs by distribution version. A headless server cannot display the GUI without a desktop display.
+**Quick launch:** `bash RUN_DESKTOP.sh`
+
+<details>
+<summary>Detailed Linux installation, testing and build instructions</summary>
+
+The source launcher supports a graphical Linux desktop with Python 3.10 or newer and Tk. Ubuntu, Debian and Kali package availability differs by distribution version. A headless server cannot display the GUI without a desktop display.
 
 ### Step 1 — Install prerequisites
 
@@ -124,20 +148,20 @@ For Ubuntu 24.04, use:
 
 ```bash
 sudo apt update
-sudo apt install python3.12 python3.12-venv python3-tk binutils
+sudo apt install python3 python3-venv python3-tk binutils
 ```
 
-On Kali, Debian or another Linux distribution, first check whether Python 3.12 is available through the supported package manager. If not, install a compatible Python 3.12 distribution with matching Tk and venv support; do not replace the operating system's system Python. Binutils is needed for local native builds.
+On Kali, Debian or another Linux distribution, first check whether Python 3.10 or newer is available through the supported package manager. If not, install a compatible Python 3.10+ distribution with matching Tk and venv support; do not replace the operating system's system Python. Binutils is needed for local native builds.
 
 Verify:
 
 ```bash
-python3.12 --version
-python3.12 -c "import tkinter; print(tkinter.TkVersion)"
-python3.12 -m venv --help
+python3 --version
+python3 -c "import tkinter; print(tkinter.TkVersion)"
+python3 -m venv --help
 ```
 
-The commands should show Python 3.12.x, a Tk version and the venv help text.
+The commands should show Python 3.10 or newer, a Tk version and the venv help text.
 
 ### Step 2 — Download and extract
 
@@ -163,7 +187,7 @@ Choose either ZIP extraction or Git clone, not both.
 bash RUN_DESKTOP.sh
 ```
 
-The launcher sets up Python packages and opens the interface. There is no need to run the scanner with sudo. The same command works for later launches.
+The launcher selects a compatible installed Python with Tk and opens the interface. Use --apk-tools for optional APK manifest dependencies. There is no need to run the scanner with sudo. The same command works for later launches.
 
 ### Step 4 — Verify
 
@@ -189,21 +213,28 @@ A successful local build creates a TAR.GZ archive in `release_output/`. For a pu
 
 Keep the supporting files and worker folder intact. Use the matching CPU architecture and a compatible distribution; native Linux packages depend on system libraries such as glibc.
 
+</details>
+
 ## macOS
+
+**Quick launch:** `bash RUN_DESKTOP.sh`
+
+<details>
+<summary>Detailed macOS installation, testing and build instructions</summary>
 
 Both Intel and Apple Silicon builds are supported by the build configuration, subject to successful native testing. Check **Apple menu → About This Mac** to find your processor.
 
 ### Step 1 — Install Python
 
-Download the [Python 3.12 macOS installer](https://www.python.org/downloads/macos/) and complete installation, including Tk support. Open Terminal and verify:
+Download the [Python 3.10+ macOS installer](https://www.python.org/downloads/macos/) and complete installation, including Tk support. Open Terminal and verify:
 
 ```bash
-python3.12 --version
-python3.12 -c "import tkinter; print(tkinter.TkVersion)"
+python3 --version
+python3 -c "import tkinter; print(tkinter.TkVersion)"
 uname -m
 ```
 
-The first two commands should report Python 3.12.x and a Tk version. `arm64` identifies Apple Silicon and `x86_64` identifies an Intel-mode terminal.
+The first two commands should report Python 3.10 or newer and a Tk version. `arm64` identifies Apple Silicon and `x86_64` identifies an Intel-mode terminal.
 
 ### Step 2 — Extract and open Terminal
 
@@ -248,7 +279,14 @@ open UniversalSentinel.app
 
 Test builds may be unsigned or unnotarized. If macOS or your organization's security policy blocks an application, obtain an approved signed build. Do not disable Gatekeeper or other system protections.
 
+</details>
+
 ## Android
+
+**Quick install:** [Download APK](https://github.com/Dewannoor28/UniversalSentinel-AI/releases/download/android-test-46685916058-1/UniversalSentinel-Android.apk) · **Windows build:** `BUILD_ANDROID_ONE_CLICK.bat`
+
+<details>
+<summary>Detailed Android installation, testing and build instructions</summary>
 
 Android 8.0 (API 26) or later is required. The mobile application is separate from the desktop interface. Python, Git, Gradle and Android Studio are not required on the phone itself.
 
@@ -359,6 +397,8 @@ The phone should appear with the status `device`. If it shows `unauthorized`, ch
 
 Open the desktop application, choose **Android USB** and start the scan. Review the package inventory, APK evidence and coverage report. Ordinary USB scanning does not require root. Disconnect the phone and turn off USB debugging when finished, where appropriate.
 
+</details>
+
 ## Supported files and security checks
 
 ### File types
@@ -448,7 +488,7 @@ Use harmless files only. These steps check operation, not malware-detection accu
 | 3 | Create a small test folder with two ordinary text files; choose Custom file / folder | Both eligible files are processed |
 | 4 | Select an individual file with the file picker | One eligible file is processed |
 | 5 | Choose Software inventory | Available application/package and process inventory appears |
-| 6 | Choose Report folder and Dashboard | The current run directory and offline report open |
+| 6 | Choose Report folder and Security report | The current run directory and in-app report open |
 | 7 | Choose Incomplete / Skipped | The coverage list shows paths and reasons if any were recorded |
 | 8 | Test Pause, Resume and Stop on a larger harmless folder | Scan responds between items; stopped scan preserves partial results |
 | 9 | Choose Scan history | Previous scan directories remain accessible |
@@ -457,6 +497,18 @@ Use harmless files only. These steps check operation, not malware-detection accu
 Check the actual number of processed items and warnings, not just the headline verdict. If a check fails, note the OS version, architecture, selected mode and error message. See the [tester checklist](TESTER_CHECKLIST.md) for additional checks. Do not share sensitive file paths, reports or private APKs in public issues.
 
 ## Scan results and reports
+
+The desktop application automatically opens its **Security report** tab after a scan. No external browser is required. Filter high-priority findings, review alerts, incomplete items or all results; search by file or app and select a row to see the exact path, evidence, suggested action, model score and threshold when evaluated, XAI group sensitivity when available, SHA-256 and coverage warnings. The report location remains visible and copyable. Reports remain read-only; no files or apps are removed automatically.
+
+| Recommendation | Meaning |
+| --- | --- |
+| Isolate / verify before removal | A configured signature matched; confirm with trusted security software before approved quarantine or removal |
+| Do not run; investigate | Static indicators or model threshold triggered review, not confirmed malware |
+| Rescan / resolve coverage | Inspection was incomplete |
+| Keep / routine monitoring | No configured indicators triggered, not proof of safety |
+| No removal | Harmless demo/test result |
+
+The private trusted-model workflow provides format-specific AI evidence when evaluated; the public static package supplies rule-based recommendations and clearly states that AI was not evaluated. XAI is group sensitivity, not a causal explanation or SHAP. Never remove system files based on a score. The new recommendations are saved in `recommendations.csv` and `report.json`; the existing HTML dashboard remains an optional offline export, not a required viewing step.
 
 | Result | Meaning |
 | --- | --- |
@@ -500,7 +552,7 @@ The native Android app exports a text report. Keep reports private because file 
 | Problem | What to check |
 | --- | --- |
 | Launcher or command not found | Extract the ZIP first and open the terminal in the folder containing the launcher |
-| Python version error | Install Python 3.12 and verify the version before launching |
+| Python version error | Install Python 3.10 or newer with Tk and verify the version before launching |
 | Tkinter missing | Install matching Tk support and verify that `import tkinter` succeeds |
 | Dependency installation fails | Check Internet access and the package-installation error; rerun after resolving it |
 | No GUI on Linux | Use a graphical desktop session with a working display |

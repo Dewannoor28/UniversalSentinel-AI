@@ -228,6 +228,8 @@ class Scanner:
         return r
 
 def report(out,data):
+    from report_advice import export
+    export(out,data)
     (out/'report.json').write_text(json.dumps(data,ensure_ascii=True,indent=2),encoding='utf8')
     fields=['path','type','status','score','size','sha256','hidden','ml_score','warnings']
     with (out/'report.csv').open('w',encoding='utf-8-sig',newline='') as f:

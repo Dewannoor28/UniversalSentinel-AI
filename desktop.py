@@ -4,6 +4,7 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import font as tkfont
 from tkinter import ttk, filedialog, messagebox
+from report_view import ReportView
 
 HOME = Path(sys.executable if getattr(sys,'frozen',False) else __file__).resolve().parent
 PUBLIC = os.environ.get('SENTINEL_PUBLIC') == '1'
@@ -63,9 +64,9 @@ def build_command(root,mode,path='',trusted=False,xai=True,clam=False,limit=None
 
 class App:
     def __init__(self,win):
-        self.win=win; win.title('UniversalSentinel | Security Center' if PUBLIC else 'UniversalSentinel AI | Security Center'); win.geometry('1200x810'); win.minsize(950,740)
+        self.win=win; win.title('UniversalSentinel | Security Center' if PUBLIC else 'UniversalSentinel AI | Security Center'); win.geometry(f'{min(1200,win.winfo_screenwidth()-60)}x{min(810,win.winfo_screenheight()-100)}'); win.minsize(min(950,win.winfo_screenwidth()-60),min(650,win.winfo_screenheight()-100))
         self.q=queue.Queue(); self.proc=None; self.busy=False; self.latest=None; self.cancelled=False; self.report_dir=None; self.control=None; self.paused=False; self.active_mode=None; self.last_progress=None
-        self.root=tk.StringVar(value=str(DEFAULT)); self.mode=tk.StringVar(value='Quick scan'); self.path=tk.StringVar(); self.trust=tk.BooleanVar(value=os.environ.get('SENTINEL_TRUST_CONFIRMED')=='1' and not PUBLIC); self.xai=tk.BooleanVar(value=False); self.clam=tk.BooleanVar(); self.limit=tk.StringVar(value='0'); self.progress_text=tk.StringVar(value='—'); self.current_path=tk.StringVar(value='—'); self.report_path=tk.StringVar(value='—'); self.engine_text=tk.StringVar(value='—'); self.status=tk.StringVar(); self.count=tk.StringVar(value='—'); self.review=tk.StringVar(value='—'); self.detect=tk.StringVar(value='—'); self.cover=tk.StringVar(value='—')
+        self.root=tk.StringVar(value=str(DEFAULT)); self.mode=tk.StringVar(value='Quick scan'); self.path=tk.StringVar(); self.trust=tk.BooleanVar(value=os.environ.get('SENTINEL_TRUST_CONFIRMED')=='1' and not PUBLIC); self.xai=tk.BooleanVar(value=not PUBLIC or PUBLIC_AI); self.clam=tk.BooleanVar(); self.limit=tk.StringVar(value='0'); self.progress_text=tk.StringVar(value='—\n—'); self.current_path=tk.StringVar(value='—'); self.report_path=tk.StringVar(value='—'); self.engine_text=tk.StringVar(value='—'); self.status=tk.StringVar(); self.count=tk.StringVar(value='—'); self.review=tk.StringVar(value='—'); self.detect=tk.StringVar(value='—'); self.cover=tk.StringVar(value='—')
         self.pref=Path.home()/'.universalsentinel_ui.json'; prefs={}
         try: prefs=json.loads(self.pref.read_text(encoding='utf-8'))
         except Exception: pass
@@ -78,9 +79,9 @@ class App:
         ttk.Separator(outer).pack(fill='x',pady=15)
         stats=ttk.Frame(outer); stats.pack(fill='x')
         for i,(en,bn,var) in enumerate([('Scanned items','স্ক্যান করা ফাইল',self.count),('Review alerts','যাচাই প্রয়োজন',self.review),('Signature matches*','সিগনেচার মিল*',self.detect),('Coverage warnings*','অসম্পূর্ণ / সতর্কতা',self.cover)]):
-            stats.columnconfigure(i,weight=1,uniform='stats'); card=ttk.Frame(stats,style='Card.TFrame',padding=(14,10)); card.grid(row=0,column=i,sticky='nsew',padx=(0,8 if i<3 else 0)); self.label(card,en,bn,style='Card.TLabel').pack(anchor='w'); ttk.Label(card,textvariable=var,style='Stat.TLabel').pack(anchor='w',pady=(4,0))
+            stats.columnconfigure(i,weight=1,uniform='stats'); card=ttk.Frame(stats,style='Card.TFrame',padding=(14,10)); card.grid(row=0,column=i,sticky='nsew',padx=(0,8 if i<3 else 0)); self.label(card,en,bn,style='Card.TLabel').pack(anchor='w'); ttk.Label(card,textvariable=var,style='Stat.TLabel',width=14,anchor='w').pack(anchor='w',pady=(4,0))
         body=ttk.Frame(outer); body.pack(fill='both',expand=True,pady=(18,8)); body.columnconfigure(0,weight=2,minsize=390); body.columnconfigure(1,weight=3); body.rowconfigure(0,weight=1)
-        left=ttk.Frame(body,padding=(0,0,18,0)); left.grid(row=0,column=0,sticky='nsew'); right=ttk.Frame(body); right.grid(row=0,column=1,sticky='nsew'); right.columnconfigure(0,weight=1); right.rowconfigure(1,weight=1)
+        left=ttk.Frame(body,padding=(0,0,18,0)); left.grid(row=0,column=0,sticky='nsew'); right=ttk.Frame(body); right.grid(row=0,column=1,sticky='nsew'); right.columnconfigure(0,weight=1,minsize=420); right.rowconfigure(1,weight=1)
         self.label(left,'Scan setup','স্ক্যান সেটআপ',style='Section.TLabel').pack(anchor='w',pady=(0,10))
         self.entry(left,'Report workspace' if PUBLIC else 'Model location (not scan target)','রিপোর্ট ফোল্ডার' if PUBLIC else 'মডেলের ঠিকানা (স্ক্যানের নয়)',self.root,lambda:self.choose(self.root,True)); self.label(left,'Scan mode','স্ক্যানের ধরন').pack(anchor='w',pady=(10,3)); self.modebox=ttk.Combobox(left,state='readonly'); self.modebox.pack(fill='x'); self.modebox.bind('<<ComboboxSelected>>',self.mode_selected); self.refresh_modes()
         self.pathframe=ttk.Frame(left); self.pathframe.pack(fill='x',pady=(4,0)); self.entry(self.pathframe,'Target path','স্ক্যানের ঠিকানা',self.path,lambda:self.choose(self.path,True)); self.button(self.pathframe,'Select individual file','একটি ফাইল নির্বাচন',lambda:self.choose(self.path,False)).pack(anchor='e',pady=3)
@@ -89,17 +90,17 @@ class App:
             self.ai_check.configure(state='disabled'); self.xai_check.configure(state='disabled'); self.trust.set(False); self.xai.set(False)
             self.label(left,'Static preview: no trained AI models included.','স্ট্যাটিক সংস্করণ: প্রশিক্ষিত AI মডেল নেই।',style='Muted.TLabel',wraplength=375).pack(anchor='w')
         buttons=ttk.Frame(left); buttons.pack(fill='x'); self.start=ttk.Button(buttons,style='Accent.TButton',command=self.run); self.start.pack(side='left',fill='x',expand=True); self.stop=self.button(buttons,'Stop','বন্ধ করুন',self.cancel,state='disabled'); self.stop.pack(side='left',padx=(6,0)); self.pause_btn=self.button(buttons,'Pause','বিরতি',self.pause_scan,state='disabled'); self.pause_btn.pack(side='left',padx=(6,0))
-        self.label(right,'Live activity','লাইভ কার্যক্রম',style='Section.TLabel').grid(row=0,column=0,sticky='w',pady=(0,10)); logframe=ttk.Frame(right); logframe.grid(row=1,column=0,sticky='nsew'); logframe.rowconfigure(0,weight=1); logframe.columnconfigure(0,weight=1)
+        self.label(right,'Scan activity and report','স্ক্যান ও রিপোর্ট',style='Section.TLabel').grid(row=0,column=0,sticky='w',pady=(0,10)); self.tabs=ttk.Notebook(right); self.tabs.grid(row=1,column=0,sticky='nsew'); logframe=ttk.Frame(self.tabs); self.tabs.add(logframe,text=self.tr('Live activity','লাইভ কার্যক্রম')); self.report_view=ReportView(self.tabs); self.tabs.add(self.report_view,text=self.tr('Security report','নিরাপত্তা রিপোর্ট')); logframe.rowconfigure(0,weight=1); logframe.columnconfigure(0,weight=1)
         self.log=tk.Text(logframe,wrap='word',height=10,width=35,relief='flat',padx=14,pady=14,font=('TkFixedFont',10),state='disabled',highlightthickness=1); self.log.grid(row=0,column=0,sticky='nsew'); scroll=ttk.Scrollbar(logframe,command=self.log.yview); scroll.grid(row=0,column=1,sticky='ns'); self.log['yscrollcommand']=scroll.set
         self.progress=ttk.Progressbar(right,mode='indeterminate',value=0); self.progress.grid(row=2,column=0,sticky='ew',pady=(8,4))
         details=ttk.Frame(right);details.grid(row=3,column=0,sticky='ew');details.columnconfigure(0,weight=1)
-        ttk.Label(details,textvariable=self.status,style='Muted.TLabel',wraplength=550).pack(anchor='w')
-        ttk.Label(details,textvariable=self.progress_text,wraplength=550).pack(anchor='w',pady=2)
-        ttk.Label(details,textvariable=self.engine_text,style='Muted.TLabel',wraplength=550).pack(anchor='w')
-        ttk.Label(details,textvariable=self.current_path,style='Muted.TLabel',wraplength=550).pack(anchor='w',pady=2)
+        ttk.Label(details,textvariable=self.status,style='Muted.TLabel',width=52,anchor='w').pack(fill='x')
+        ttk.Label(details,textvariable=self.progress_text,width=52,anchor='w').pack(fill='x',pady=2)
+        ttk.Label(details,textvariable=self.engine_text,style='Muted.TLabel',width=52,anchor='w').pack(fill='x')
+        ttk.Entry(details,textvariable=self.current_path,state='readonly',width=52).pack(fill='x',pady=2)
         self.label(details,'Report location (select / copy)','রিপোর্টের ঠিকানা (কপি করা যাবে)').pack(anchor='w',pady=(4,0)); ttk.Entry(details,textvariable=self.report_path,state='readonly').pack(fill='x')
         actions=ttk.Frame(right); actions.grid(row=4,column=0,sticky='ew',pady=(6,0));
-        self.button(actions,'Dashboard','ড্যাশবোর্ড',self.open_latest).grid(row=0,column=0,sticky='ew',padx=2,pady=2)
+        self.button(actions,'Security report','নিরাপত্তা রিপোর্ট',self.open_latest).grid(row=0,column=0,sticky='ew',padx=2,pady=2)
         self.button(actions,'Report folder','রিপোর্ট ফোল্ডার',self.open_report_folder).grid(row=0,column=1,sticky='ew',padx=2,pady=2)
         self.button(actions,'Incomplete / Skipped','অসম্পূর্ণ / বাদ পড়া',self.open_issues).grid(row=1,column=0,sticky='ew',padx=2,pady=2)
         self.button(actions,'Scan history','স্ক্যানের ইতিহাস',self.history).grid(row=1,column=1,sticky='ew',padx=2,pady=2)
@@ -126,7 +127,7 @@ class App:
     def toggle_language(self):
         self.lang='bn' if self.lang=='en' else 'en'
         for w,en,bn in self.labels:w.configure(text=self.tr(en,bn))
-        self.refresh_modes(); self.mode_changed(); self.apply_theme(); self.save_prefs()
+        self.refresh_modes(); self.mode_changed(); self.tabs.tab(0,text=self.tr('Live activity','লাইভ কার্যক্রম')); self.tabs.tab(1,text=self.tr('Security report','নিরাপত্তা রিপোর্ট')); self.apply_theme(); self.save_prefs()
         if not self.busy:self.status.set(self.tr('Ready · review the activity log','প্রস্তুত · কার্যক্রমের লগ দেখুন'))
     def toggle_theme(self):self.dark=not self.dark; self.apply_theme(); self.save_prefs()
     def apply_theme(self):
@@ -134,8 +135,9 @@ class App:
         fgbutton,bgbutton=('#111111','#ffffff') if self.dark else ('#ffffff','#111111')
         family='Nirmala UI' if os.name=='nt' and self.lang=='bn' else ('Noto Sans Bengali' if self.lang=='bn' and 'Noto Sans Bengali' in tkfont.families() else 'TkDefaultFont')
         self.win.configure(bg=bg); self.win.option_add('*TCombobox*Listbox.background',field); self.win.option_add('*TCombobox*Listbox.foreground',ink); self.win.option_add('*TCombobox*Listbox.selectBackground',bgbutton); self.win.option_add('*TCombobox*Listbox.selectForeground',fgbutton)
-        st=self.style; st.configure('.',background=bg,foreground=ink,font=(family,10),bordercolor=line,lightcolor=line,darkcolor=line); st.configure('TFrame',background=bg); st.configure('Card.TFrame',background=panel); st.configure('Card.TLabel',background=panel,foreground=muted); st.configure('Muted.TLabel',foreground=muted); st.configure('Hero.TLabel',font=(family,24,'bold')); st.configure('Section.TLabel',font=(family,13,'bold')); st.configure('Stat.TLabel',background=panel,foreground=ink,font=(family,25,'bold')); st.configure('TButton',background=panel,foreground=ink,padding=(10,7),relief='flat'); st.map('TButton',background=[('active',hover),('disabled',panel)],foreground=[('disabled',muted)]); st.configure('Accent.TButton',background=bgbutton,foreground=fgbutton,font=(family,11,'bold')); st.map('Accent.TButton',background=[('disabled',panel),('active','#666666')],foreground=[('disabled',muted),('active','#ffffff')]); st.configure('TCheckbutton',background=bg,foreground=ink,indicatorcolor=field); st.map('TCheckbutton',background=[('active',bg)],indicatorcolor=[('selected',muted)]); st.configure('TEntry',fieldbackground=field,foreground=ink,insertcolor=ink,padding=5); st.configure('TCombobox',fieldbackground=field,foreground=ink,arrowcolor=ink,padding=5); st.map('TCombobox',fieldbackground=[('readonly',field)],foreground=[('readonly',ink)]); st.configure('Horizontal.TProgressbar',troughcolor=panel,background=ink); st.configure('TSeparator',background=line); st.configure('Vertical.TScrollbar',background=panel,troughcolor=field,arrowcolor=ink); st.map('Vertical.TScrollbar',background=[('active',hover)])
+        st=self.style; st.configure('.',background=bg,foreground=ink,font=(family,10),bordercolor=line,lightcolor=line,darkcolor=line); st.configure('TFrame',background=bg); st.configure('Card.TFrame',background=panel); st.configure('Card.TLabel',background=panel,foreground=muted); st.configure('Muted.TLabel',foreground=muted); st.configure('Hero.TLabel',font=(family,24,'bold')); st.configure('Section.TLabel',font=(family,13,'bold')); st.configure('Stat.TLabel',background=panel,foreground=ink,font=(family,19,'bold')); st.configure('TButton',background=panel,foreground=ink,padding=(10,7),relief='flat'); st.map('TButton',background=[('active',hover),('disabled',panel)],foreground=[('disabled',muted)]); st.configure('Accent.TButton',background=bgbutton,foreground=fgbutton,font=(family,11,'bold')); st.map('Accent.TButton',background=[('disabled',panel),('active','#666666')],foreground=[('disabled',muted),('active','#ffffff')]); st.configure('TCheckbutton',background=bg,foreground=ink,indicatorcolor=field); st.map('TCheckbutton',background=[('active',bg)],indicatorcolor=[('selected',muted)]); st.configure('TEntry',fieldbackground=field,foreground=ink,insertcolor=ink,padding=5); st.configure('TCombobox',fieldbackground=field,foreground=ink,arrowcolor=ink,padding=5); st.map('TCombobox',fieldbackground=[('readonly',field)],foreground=[('readonly',ink)]); st.configure('Horizontal.TProgressbar',troughcolor=panel,background=ink); st.configure('TSeparator',background=line); st.configure('Vertical.TScrollbar',background=panel,troughcolor=field,arrowcolor=ink); st.map('Vertical.TScrollbar',background=[('active',hover)])
         if hasattr(self,'log'):self.log.configure(bg=panel,fg=ink,insertbackground=ink,highlightbackground=line,highlightcolor=line,font=(family,10))
+        if hasattr(self,'report_view'):self.report_view.text.configure(bg=panel,fg=ink,insertbackground=ink,font=(family,10)); st.configure('Treeview',background=field,fieldbackground=field,foreground=ink,rowheight=24); st.configure('Treeview.Heading',background=panel,foreground=ink)
         if hasattr(self,'theme_button'):self.theme_button.configure(text=self.tr('Light mode','সাদা থিম') if self.dark else self.tr('Dark mode','কালো থিম'))
     def choose(self,var,folder):
         p=filedialog.askdirectory() if folder else filedialog.askopenfilename();
@@ -150,7 +152,9 @@ class App:
             self.limit_label.configure(text=self.tr('Automatic: all eligible files' if m in ('Custom file / folder','Bounded system scan','Deep scan','APK folder','Android USB','Android existing root') else 'Quick / focused scan: up to 10,000 files; remaining paths reported','স্বয়ংক্রিয়: যোগ্য সব ফাইল' if m in ('Custom file / folder','Bounded system scan','Deep scan','APK folder','Android USB','Android existing root') else 'দ্রুত স্ক্যান: সর্বোচ্চ ১০,০০০; বাকি ফাইল রিপোর্টে থাকবে'))
         self.start.configure(text=self.tr('Run compatibility check','সামঞ্জস্য পরীক্ষা') if self.mode.get()=='AI compatibility' else self.tr('Start scan','স্ক্যান শুরু')) if hasattr(self,'start') else None
     def write(self,s):
-        self.log.configure(state='normal'); self.log.insert('end',s.rstrip()+'\n'); self.log.see('end'); self.log.configure(state='disabled')
+        self.log.configure(state='normal'); self.log.insert('end',s.rstrip()+'\n');
+        if int(self.log.index('end-1c').split('.')[0])>5000:self.log.delete('1.0','1001.0')
+        self.log.see('end'); self.log.configure(state='disabled')
     def run(self):
         if self.busy:return
         mode=self.mode.get()
@@ -160,10 +164,10 @@ class App:
             self.bundle_consent=True
         try: cmd=build_command(self.root.get(),mode,self.path.get(),self.trust.get(),self.xai.get(),self.clam.get(),None)
         except Exception as e: messagebox.showerror(self.tr('Setup required','সেটআপ প্রয়োজন'),str(e)); return
-        self.latest=None; self.report_dir=None; self.report_path.set('—'); self.cancelled=False; self.paused=False; self.active_mode=mode; self.last_progress=None; self.busy=True
+        self.latest=None; self.report_dir=None; self.report_path.set('—'); self.cancelled=False; self.paused=False; self.active_mode=mode; self.last_progress=None; self.busy=True; self.report_view.reset(); self.tabs.select(0)
         fd,control=tempfile.mkstemp(prefix='us_scan_',suffix='.control');os.close(fd);self.control=Path(control);self.control.write_text('run',encoding='utf8')
-        self.start.configure(state='disabled'); self.stop.configure(state='normal'); self.pause_btn.configure(state='normal' if mode!='AI compatibility' else 'disabled');self.pause_btn.configure(text=self.tr('Pause','বিরতি'));self.progress.configure(mode='indeterminate');self.progress.start(12)
-        self.status.set(self.tr('Discovering / preparing…','ফাইল খোঁজা / প্রস্তুতি…'));self.count.set('—');self.review.set('—');self.detect.set('—');self.cover.set('—');self.progress_text.set('—');self.current_path.set('—');self.engine_text.set('AI requested (verified results shown during scan)' if self.trust.get() else 'AI OFF');self.write('\n── '+mode+' ──');root=str(Path(self.root.get()).resolve());threading.Thread(target=self.worker,args=(cmd,root),daemon=True).start()
+        self.start.configure(state='disabled'); self.stop.configure(state='normal'); self.pause_btn.configure(state='normal' if mode!='AI compatibility' else 'disabled');self.pause_btn.configure(text=self.tr('Pause','বিরতি'));self.progress.configure(mode='indeterminate');self.progress.start(80)
+        self.status.set(self.tr('Discovering / preparing…','ফাইল খোঁজা / প্রস্তুতি…'));self.count.set('—');self.review.set('—');self.detect.set('—');self.cover.set('—');self.progress_text.set('—\n—');self.current_path.set('—');self.engine_text.set('AI requested (verified results shown during scan)' if self.trust.get() else 'AI OFF');self.write('\n── '+mode+' ──');root=str(Path(self.root.get()).resolve());threading.Thread(target=self.worker,args=(cmd,root),daemon=True).start()
     def worker(self,cmd,root):
         try:
             env=os.environ.copy(); env['SENTINEL_PROJECT']=root; env['PYTHONIOENCODING']='utf-8'; env['PYTHONUNBUFFERED']='1'; env['SENTINEL_SCAN_CONTROL']=str(self.control)
@@ -188,9 +192,10 @@ class App:
             if n is None:return '—'
             n=int(max(0,n));return f'{n//3600:02d}:{n//60%60:02d}:{n%60:02d}'
         if phase=='discovering':
-            self.count.set('0'); self.progress_text.set(f'Discovered: {done:,}  |  Elapsed: {duration(elapsed)}'); self.status.set(self.tr('Discovering eligible files…','যোগ্য ফাইল খোঁজা হচ্ছে…'))
+            self.count.set('0'); self.progress_text.set(f'Discovered: {done:,}\nElapsed: {duration(elapsed)}'); self.status.set(self.tr('Discovering eligible files…','যোগ্য ফাইল খোঁজা হচ্ছে…'))
         elif total is not None:
-            self.progress.stop();self.progress.configure(mode='determinate',maximum=max(total,1),value=done)
+            if str(self.progress.cget('mode'))!='determinate':self.progress.stop();self.progress.configure(mode='determinate')
+            self.progress.configure(maximum=max(total,1),value=done)
             self.count.set(f'{done:,} / {total:,}');pct=100*done/total if total else 0
             self.progress_text.set(f'{pct:.1f}%  |  Remaining: {max(0,total-done):,}  |  {d.get("speed",0):.1f}/s\nElapsed: {duration(elapsed)}  |  ETA: {duration(eta) if phase=="scanning" else "—"}')
             self.status.set(self.tr({'scanning':'Scanning…','paused':'Paused between items','reporting':'Writing final reports…','finished':'Scan processing finished','stopped':'Stopped · remaining files reported'}.get(phase,phase),{'scanning':'স্ক্যান চলছে…','paused':'বিরতি','reporting':'রিপোর্ট লেখা হচ্ছে…','finished':'স্ক্যান শেষ','stopped':'বন্ধ · বাকি ফাইল রিপোর্টে'}.get(phase,phase)))
@@ -209,13 +214,20 @@ class App:
                         self.report_dir=Path(val.split(':',1)[1].strip());self.report_path.set(str(self.report_dir))
                     if val.startswith(('Dashboard:','Report:')):
                         p=Path(val.split(':',1)[1].strip()); self.latest=p if p.is_file() else None
-                else:
+                elif kind=='report_data':
+                    path,data=val
+                    if self.report_dir and path.parent==self.report_dir:
+                        self.report_view.load(data,path);self.tabs.select(1)
+                elif kind=='report_error':
+                    path,error=val
+                    if self.report_dir and path.parent==self.report_dir:self.report_view.reset('Report unavailable: '+error);self.write('Report unavailable: '+error)
+                elif kind=='done':
                     self.busy=False; self.proc=None; self.progress.stop(); self.start.configure(state='normal'); self.stop.configure(state='disabled'); self.pause_btn.configure(state='disabled');
                     if self.control:
                         try:self.control.unlink(missing_ok=True)
                         except OSError:pass
                         self.control=None
-                    self.status.set(self.tr('Stopped · see pending / coverage report','বন্ধ · বাকি ফাইল দেখুন') if val==130 or self.cancelled else self.tr('Completed · review coverage','সম্পন্ন · কভারেজ যাচাই করুন') if val==0 else self.tr(f'Finished with code {val} · see log',f'কোড {val} · লগ দেখুন')); self.summarize()
+                    self.status.set(self.tr('Stopped · see pending / coverage report','বন্ধ · বাকি ফাইল দেখুন') if val==130 or self.cancelled else self.tr('Completed · review coverage','সম্পন্ন · কভারেজ যাচাই করুন') if val==0 else self.tr(f'Finished with code {val} · see log',f'কোড {val} · লগ দেখুন')); self.summarize(); self.load_native_report()
         except queue.Empty:pass
         self.win.after(100,self.poll)
     def summarize(self):
@@ -265,9 +277,17 @@ class App:
         ttk.Button(top,text='Previous',command=lambda:show(page[0]-1)).pack(side='right');ttk.Button(top,text='Next',command=lambda:show(page[0]+1)).pack(side='right');show(0)
         def close():f.close();w.destroy()
         w.protocol('WM_DELETE_WINDOW',close)
+    def load_native_report(self):
+        if not self.report_dir:return
+        path=self.report_dir/'report.json'
+        if not path.is_file():return
+        def reader():
+            try:self.q.put(('report_data',(path,json.loads(path.read_text(encoding='utf-8')))))
+            except Exception as e:self.q.put(('report_error',(path,str(e))))
+        threading.Thread(target=reader,daemon=True).start()
     def open_latest(self):
-        if self.latest and self.latest.is_file(): webbrowser.open(self.latest.resolve().as_uri())
-        else: messagebox.showinfo(self.tr('Report','রিপোর্ট'),self.tr('No completed report for this run. Open Scan history to check existing reports.','এই স্ক্যানের রিপোর্ট নেই। স্ক্যানের ইতিহাস দেখুন।'))
+        self.tabs.select(1)
+        if not self.report_view.rows and self.report_dir and not self.busy:self.load_native_report()
     def history(self):
         base=Path(self.root.get())/'Scan_Reports'; base.mkdir(parents=True,exist_ok=True);self.open_path(base)
     def close(self):

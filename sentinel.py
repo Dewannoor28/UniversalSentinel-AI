@@ -432,6 +432,8 @@ def csv_safe(value):
 
 
 def write_reports(out, report):
+    from report_advice import export
+    export(out,report)
     (out/'report.json').write_text(json.dumps(report,indent=2,ensure_ascii=False),encoding='utf-8')
     fields=['package','status','score','system','users','no_launcher_users','disabled_users','apk_count','partial','errors']
     with (out/'report.csv').open('w',newline='',encoding='utf-8-sig') as f:
