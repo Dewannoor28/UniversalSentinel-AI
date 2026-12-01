@@ -1,0 +1,10 @@
+GitHub testing package: v10.0.0-preview
+- 34 Python unit/integration tests passed in Linux container (Python 3.13).
+- Includes 33 earlier source tests and one new source preview routing test.
+- Bash syntax and Python syntax checked.
+- Native Windows/Linux/macOS packaging and Android Gradle build not executed.
+- One-command Python 3.12 dependency bootstrap not run end-to-end here.
+- No actual trained AI files bundled; no live malware or deployment benchmark.
+- User reports Windows pilot test complete; cross-platform test pending.
+- Static source GUI smoke test in Linux Xvfb passed (AI controls disabled).
+- Workflow YAML parsed; no Actions jobs run.

@@ -1,0 +1,23 @@
+{
+  "version": "2026-11-30-mvp-1",
+  "permission_weights": {
+    "android.permission.READ_SMS": 10,
+    "android.permission.RECEIVE_SMS": 8,
+    "android.permission.SEND_SMS": 10,
+    "android.permission.READ_CALL_LOG": 8,
+    "android.permission.RECORD_AUDIO": 5,
+    "android.permission.CAMERA": 4,
+    "android.permission.SYSTEM_ALERT_WINDOW": 10,
+    "android.permission.REQUEST_INSTALL_PACKAGES": 10,
+    "android.permission.RECEIVE_BOOT_COMPLETED": 4,
+    "android.permission.QUERY_ALL_PACKAGES": 4,
+    "android.permission.MANAGE_EXTERNAL_STORAGE": 7
+  },
+  "content_rules": [
+    {"id":"DYNAMIC_DEX", "name":"Dynamic DEX loader reference", "pattern":"DexClassLoader|InMemoryDexClassLoader", "weight":15},
+    {"id":"RUNTIME_EXEC", "name":"Process execution API reference", "pattern":"Ljava/lang/Runtime;|Ljava/lang/ProcessBuilder;", "weight":6},
+    {"id":"HTTP_CONFIG", "name":"Cleartext HTTP reference", "pattern":"http://(?!schemas\\.android\\.com|www\\.w3\\.org|xml\\.org|localhost)[a-z0-9][a-z0-9.-]+", "weight":3},
+    {"id":"SCRIPT_CONFIG", "name":"Script execution configuration reference", "pattern":"(?:Runtime\\.getRuntime\\(\\)\\.exec|child_process\\.exec|subprocess\\.Popen)", "weight":12},
+    {"id":"TEST_MARKER", "name":"Harmless AndroidSentinel test marker", "pattern":"ANDROID_SENTINEL_SAFE_TEST_MARKER", "weight":0, "kind":"test"}
+  ]
+}

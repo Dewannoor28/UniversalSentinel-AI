@@ -1,0 +1,101 @@
+name: Build all platforms
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: New release tag (e.g. v10.0.0-preview)
+        required: true
+        default: v10.0.0-preview
+permissions:
+  contents: read
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            name: windows-x64
+          - os: ubuntu-22.04
+            name: linux-x64
+          - os: macos-15
+            name: macos-arm64
+          - os: macos-15-intel
+            name: macos-x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Linux build dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y python3-tk binutils
+      - name: Windows installer compiler
+        if: runner.os == 'Windows'
+        run: choco install innosetup -y --no-progress
+      - run: python -m pip install -r requirements-release.txt
+      - name: Source scanner tests
+        run: |
+          python -m unittest discover -s tests -p 'test_gui.py'
+          python -m unittest discover -s tests -p 'test_sentinel.py'
+          python -m unittest discover -s tests -p 'test_universal.py'
+          python -m unittest discover -s tests -p 'test_public_release.py'
+          python -m unittest discover -s tests -p 'test_v10_coverage.py'
+          python -m unittest discover -s tests -p 'test_source_preview.py'
+      - name: Windows standalone installer and portable package
+        if: runner.os == 'Windows'
+        run: python build_release.py --installer
+      - name: Linux or macOS standalone package
+        if: runner.os != 'Windows'
+        run: python build_release.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: release_output/*
+          if-no-files-found: error
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build test APK
+        run: |
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          cd Android_App
+          gradle --no-daemon assembleDebug
+          cd ..
+          mkdir -p release_output
+          cp Android_App/app/build/outputs/apk/debug/app-debug.apk release_output/UniversalSentinel-Static-v10-Android-test.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-test
+          path: release_output/*
+          if-no-files-found: error
+  draft_release:
+    needs: [desktop, android]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: assets
+          merge-multiple: true
+      - name: Checksums and draft release (manual approval before public release)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$ ]] || { echo 'Invalid tag'; exit 1; }
+          (cd assets && sha256sum * > SHA256SUMS.txt)
+          gh release create "$RELEASE_TAG" assets/* --draft --target "$GITHUB_SHA" --title "UniversalSentinel $RELEASE_TAG — v10 static testing preview" --notes-file RELEASE_NOTES.md
