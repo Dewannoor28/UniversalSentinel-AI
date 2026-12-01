@@ -4,7 +4,9 @@ Cross-platform malware inspection and security reporting for Windows, Linux, mac
 
 UniversalSentinel brings file inspection, application scanning and security evidence into a local interface. It helps users identify suspicious files, investigate accessible Android applications and review scan coverage without automatically modifying or deleting files.
 
-[Download source code](https://github.com/Dewannoor28/UniversalSentinel-AI/archive/refs/heads/main.zip) | [Releases](https://github.com/Dewannoor28/UniversalSentinel-AI/releases) | [Report an issue](https://github.com/Dewannoor28/UniversalSentinel-AI/issues)
+[Download source code](https://github.com/Dewannoor28/UniversalSentinel-AI/archive/refs/heads/main.zip) | [Android APK / Releases](https://github.com/Dewannoor28/UniversalSentinel-AI/releases) | [Report an issue](https://github.com/Dewannoor28/UniversalSentinel-AI/issues)
+
+**Using an Android phone?** Open the Releases page and look for **UniversalSentinel Android — testing APK**. Download `UniversalSentinel-Android.apk` under Assets once published. No computer, Python or Gradle is needed to install the APK. See [Android installation](#android) for details.
 
 ## Contents
 
@@ -253,7 +255,7 @@ Android 8.0 (API 26) or later is required. The mobile application is separate fr
 ### Option A — Install an existing APK
 
 1. Open [Releases](https://github.com/Dewannoor28/UniversalSentinel-AI/releases) on the phone.
-2. If a compatible Android APK has been published, download it. If only source code is available, use Option B or C below to build the APK first.
+2. Open a release titled **UniversalSentinel Android — testing APK**, expand **Assets**, and download `UniversalSentinel-Android.apk`. Do not download Source code (zip) to install the phone app. If no APK is available yet, check the [Android build workflow](https://github.com/Dewannoor28/UniversalSentinel-AI/actions/workflows/android.yml) or follow Option B or C below.
 3. Open the trusted APK in the Android Files app. Follow the approved installation procedure if Android requests permission for that installation source.
 4. Tap Install, then Open. Find UniversalSentinel in the app launcher for future use.
 5. Keep Play Protect enabled. Do not circumvent device-management restrictions. Debug-signed APKs are for authorized testing.
@@ -312,11 +314,20 @@ Transfer that file to the test phone using USB or another approved method, then 
 
 Alternatively, open the `Android_App` directory as a project in Android Studio, choose JDK 17, configure the SDK, sync the Gradle project and use the IDE's debug APK build option. The output directory is the same.
 
-### Option C — Build using GitHub Actions
+### Option C — Build and publish only the Android APK using GitHub Actions
 
-A maintainer with workflow permissions can open [Actions](https://github.com/Dewannoor28/UniversalSentinel-AI/actions), select **Build all platforms**, choose **Run workflow** on the main branch, enter an unused release tag and start the workflow. This builds the Android APK and desktop packages on separate native runners.
+A maintainer can open [Build Android APK](https://github.com/Dewannoor28/UniversalSentinel-AI/actions/workflows/android.yml), select **Run workflow** on the main branch and start the build. This independent workflow does not require Windows, Linux or macOS desktop builds to succeed.
 
-Open the completed workflow run and check the Android job. When that job succeeds, download its `android-test` artifact from the run summary, extract it and locate `UniversalSentinel-Static-Android-test.apk`. When all required jobs succeed, the workflow creates a draft release. The maintainer must verify and publish it before users can download it from Releases. No published or successful build should be assumed until the job and asset are visible.
+The workflow runs five local Java scanner checks, builds a debug-signed APK with Gradle, verifies its APK signature, generates a SHA-256 checksum and uploads the `android-apk` artifact. If those steps and publishing succeed, a clearly labeled Android testing pre-release appears on the [Releases page](https://github.com/Dewannoor28/UniversalSentinel-AI/releases), with these assets:
+
+| Asset | Purpose |
+| --- | --- |
+| `UniversalSentinel-Android.apk` | Install directly on an authorized Android phone |
+| `SHA256SUMS.txt` | Check download integrity |
+
+Open the workflow run to see its actual status. A successful build does not establish physical-device compatibility or malware-detection accuracy. This is a debug-signed test package; a later build using a different debug signing key may require exporting reports and uninstalling the old test app before installing the new one. Do not remove unrelated apps or bypass Android security policies.
+
+The separate **Build all platforms** workflow is still available for maintainers who want desktop packages as well.
 
 ### Verify and use the Android app
 
