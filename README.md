@@ -13,6 +13,7 @@ UniversalSentinel brings file inspection, application scanning and security evid
 - [Linux](#linux)
 - [macOS](#macos)
 - [Android](#android)
+- [Supported files and security checks](#supported-files-and-security-checks)
 - [Using the scanner](#using-the-scanner)
 - [Scan results and reports](#scan-results-and-reports)
 - [Troubleshooting](#troubleshooting)
@@ -219,6 +220,64 @@ The desktop Android USB scan provides an additional way to inspect accessible AP
 - Review the APK results and coverage report. Disconnect the phone and turn off USB debugging when finished, if appropriate.
 
 Ordinary USB scanning does not require root access. Do not root devices or circumvent access restrictions.
+
+## Supported files and security checks
+
+### File types
+
+The desktop scanner can inspect accessible regular files, regardless of their extension, using SHA-256 hashing and static content checks. The table describes what is actually examined; support for a file type does not mean that every possible threat inside that format can be detected.
+
+| File or application type | Examples | Inspection available |
+| --- | --- | --- |
+| Windows executables and libraries | .exe, .dll, .sys, .scr, .msi | PE header recognition where applicable, hashing and static byte-pattern inspection |
+| Linux executables and libraries | ELF binaries, .so, executable files without extensions | ELF header recognition, hashing and static content inspection |
+| macOS executables and applications | Mach-O binaries, .dylib, files within .app bundles | Mach-O header recognition and file-by-file static inspection; not application-signature verification |
+| Android packages | .apk, accessible base and split APKs | APK archive inspection, hashes, content rules and manifest analysis on desktop when the decoder is available |
+| Android bytecode | .dex | DEX header recognition and static content checks |
+| Scripts and configuration files | .bat, .cmd, .ps1, .sh, .py, .js, .json, .xml, .ini, .conf, .plist, .yaml | Hashing and static patterns; scripts are not executed |
+| Documents | .pdf, .doc, .xls, .ppt, .docx, .xlsx, .pptx | Raw content inspection; ZIP-based Office formats also receive bounded archive inspection |
+| ZIP-based archives and packages | .zip, .jar, .xpi, .ipa | Hashing and bounded archive-member inspection, including supported nested ZIP containers |
+| Other files | .txt, images, audio, video, other accessible files | General hash and raw-byte checks; no specialized media analysis |
+
+Non-ZIP archive formats such as RAR and 7z receive general file checks, not full archive extraction. Office macros, PDF scripts and installer internals are not comprehensively decoded by the built-in scanner. An IPA can be checked as an archive on a desktop computer; this is not native iOS application scanning.
+
+### Installed applications and system locations
+
+Yes, installed applications can be inspected. Choose the appropriate mode for the platform.
+
+| Platform | What can be inspected | How to scan |
+| --- | --- | --- |
+| Windows | Installed software inventory, running process names, accessible application executables, browser files and startup folders | Software inventory, Deep scan, Browser security, Startup inspection or Custom file / folder |
+| Linux | Available package-manager inventories (Debian, RPM, Arch, Flatpak), running process names, accessible binaries and libraries, browser and autostart locations | Software inventory, Deep scan or Custom file / folder |
+| macOS | Installed application inventory, running process names, accessible files within application bundles, browser files, LaunchAgents and LaunchDaemons | Software inventory, Deep scan or Custom file / folder |
+| Android phone | Visible user and system applications, accessible base and split APKs, no-launcher candidates and files selected through the Android file picker | Open the Android application and use installed-app or selected-file scan |
+| Android via desktop USB | Accessible APKs, user/system package inventory, disabled and no-launcher status where available, manifest and content checks | Android USB mode on an authorized connected phone |
+| Downloaded Android APKs | APK files that have not been installed | APK folder or Custom file / folder on desktop |
+
+A desktop software inventory lists application and process information; it does not inspect process memory or determine whether a running process is malicious. To inspect an application's files, select its accessible installation folder or executable using Custom scan. On Android, applications without a launcher icon may be normal system components. Package visibility and OS permissions limit enumeration.
+
+### What can the scanner identify?
+
+| Security evidence | What it means |
+| --- | --- |
+| Known file hash match | SHA-256 matches an entry in the configured trusted hash list |
+| ClamAV match (optional desktop engine) | A configured ClamAV installation reports a signature match |
+| Custom YARA rule match (optional desktop engine) | Content matches a supplied trusted rule; review the rule and evidence |
+| Encoded command reference | Static evidence of an encoded PowerShell command |
+| Dynamic execution reference | References to dynamic code execution or script/process execution APIs |
+| Native injection-related API reference | Static references to APIs associated with process manipulation |
+| Dynamic Android code loading | References to DEX loading APIs |
+| Sensitive Android permission | Requested SMS, call log, microphone, camera, overlay, package installation or storage capabilities, when the desktop manifest parser succeeds |
+| Sensitive permission combinations | For example, SMS and Internet or SMS and boot-related capabilities |
+| Risk-relevant Android configuration | Debuggable flag, cleartext traffic configuration, accessibility service or device administrator receiver declaration, when the desktop manifest parser succeeds |
+| Cleartext HTTP reference | A matching HTTP string in inspected Android content, not proof of network activity |
+| Hidden or no-launcher candidate | File/package metadata for further review, not proof of concealment or infection |
+| Unusual archive path | Potentially unsafe entry names flagged by the native Android archive scanner |
+| Coverage warning | Inaccessible files, damaged archives, parser errors, encrypted members or size/inspection limits |
+
+The native Android application has a narrower inspection scope than desktop APK analysis: it computes file hashes, checks ZIP entry paths and examines selected small text/configuration members for basic indicators. It does not provide the full desktop permission/manifest analysis. Its file size limit is 100 MiB; the default desktop file size limit is 200 MiB. Additional archive budgets apply.
+
+These indicators can help investigate suspicious applications, possible spyware, trojans, adware, ransomware or potentially unwanted software, but they do not independently establish those malware categories. The scanner does not automatically classify every threat into a malware family, verify that a device is infection-free, or monitor live network connections, process behavior or memory. A sensitive permission or API reference may also occur in legitimate software. The public package does not include trained machine-learning models, and its default real-malware hash list is empty; known-threat coverage depends on the configured signature engines and trusted rules.
 
 ## Using the scanner
 
