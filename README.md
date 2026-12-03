@@ -431,7 +431,7 @@ Reports default to the user's `UniversalSentinel_Reports` directory. Specify `--
 ### Local graphical web interface
 
 1. Put harmless, authorized test files in `scan_input/`. This directory is ignored by Git except for its empty placeholder.
-2. Double-click `RUN_WEB.bat` on Windows, or run `bash RUN_WEB.sh` on Linux/macOS.
+2. Double-click `RUN_WEB.bat` on Windows, or run `bash RUN_WEB.sh` on Linux/macOS. The Windows launcher probes working Python 3.10+ installations and skips broken launcher registrations. Run `RUN_WEB.bat --check` to print the selected interpreter without starting the server. If necessary, run `py -3.12 web_server.py --input scan_input` (substitute an installed version).
 3. Open http://127.0.0.1:8000 and enter the local session token printed by the terminal. Keep the terminal open.
 4. Start Safe demo or Scan authorized input. Select a result to read evidence and recommendations; download the complete JSON report if needed.
 
