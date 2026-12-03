@@ -46,3 +46,10 @@ scan_summary.json
 Android_App/app/build/
 
 .preview_env-*/
+
+scan_input/*
+!scan_input/.gitkeep
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+reputation_report.json

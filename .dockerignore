@@ -1,0 +1,8 @@
+**
+!*.py
+!dashboard.html
+!universal_dashboard.html
+!rules/
+!rules/**
+!web/
+!web/**

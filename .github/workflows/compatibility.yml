@@ -39,3 +39,19 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y xvfb xauth
           xvfb-run -a python tests/gui_smoke.py
+
+  docker-smoke:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and check container
+        run: |
+          docker compose build
+          docker compose up -d
+          trap 'docker compose down' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          docker compose logs
+          exit 1

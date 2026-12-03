@@ -15,6 +15,8 @@ UniversalSentinel brings file inspection, application scanning and security evid
 - [Linux](#linux)
 - [macOS](#macos)
 - [Android](#android)
+- [CLI, local web dashboard and Docker](#cli-local-web-dashboard-and-docker)
+- [Optional VirusTotal reputation research](#optional-virustotal-reputation-research)
 - [Supported files and security checks](#supported-files-and-security-checks)
 - [Using the scanner](#using-the-scanner)
 - [First scan checklist](#first-scan-checklist)
@@ -398,6 +400,91 @@ The phone should appear with the status `device`. If it shows `unauthorized`, ch
 Open the desktop application, choose **Android USB** and start the scan. Review the package inventory, APK evidence and coverage report. Ordinary USB scanning does not require root. Disconnect the phone and turn off USB debugging when finished, where appropriate.
 
 </details>
+
+## CLI, local web dashboard and Docker
+
+| Interface | Quick setup |
+| --- | --- |
+| Windows local web | `RUN_WEB.bat` |
+| Linux/macOS local web | `bash RUN_WEB.sh` |
+| CLI (Python 3.10+) | `python sentinel_cli.py --help` |
+| Docker Compose | `docker compose up --build` |
+| Public landing page source | `docs/index.html` |
+
+<details>
+<summary>CLI, web and Docker setup and testing</summary>
+
+### Command-line scanner
+
+Open CMD or Terminal in the repository. Use `python3` on Linux/macOS or `py -3` on Windows if `python` is not available. Examples:
+
+```bash
+python sentinel_cli.py doctor
+python sentinel_cli.py scan demo
+python sentinel_cli.py scan file "sample.pdf"
+python sentinel_cli.py scan archive "sample.zip"
+python sentinel_cli.py scan folder "scan_input"
+```
+
+Reports default to the user's `UniversalSentinel_Reports` directory. Specify `--out` to choose another location. For a compatible, independently trusted model project, run the CLI with the project's Python environment and `--trusted-project PATH --xai`. Public source does not include trained models.
+
+### Local graphical web interface
+
+1. Put harmless, authorized test files in `scan_input/`. This directory is ignored by Git except for its empty placeholder.
+2. Double-click `RUN_WEB.bat` on Windows, or run `bash RUN_WEB.sh` on Linux/macOS.
+3. Open http://127.0.0.1:8000 and enter the local session token printed by the terminal. Keep the terminal open.
+4. Start Safe demo or Scan authorized input. Select a result to read evidence and recommendations; download the complete JSON report if needed.
+
+Use `python web_server.py --input "PATH"` to choose a different authorized input at launch. Input and report directories must be separate. Only one job is permitted at a time. The web UI is a static-scanner interface with a 1,000-input-file limit and first 200 result rows displayed; the saved report contains the full recorded results. No file upload, remote API lookup, private AI model inference, or host inventory is enabled through this interface. This is a local single-user prototype, not a public or production web service. Do not expose its port to other devices or the internet.
+
+### Docker
+
+Install [Docker](https://docs.docker.com/get-docker/) with the Compose plugin. Place authorized test files under `scan_input/`, then:
+
+```bash
+docker compose up --build
+```
+
+Open http://127.0.0.1:8000, use the session token in the terminal and test Safe demo. Reports are retained in a named Docker volume; download JSON through the dashboard. Stop using Ctrl+C or `docker compose down` (do not add `-v` if retaining reports). The container runs as a non-root user and mounts input read-only. Host file permissions must allow reading. This is a Linux container for Windows/Linux/macOS Docker hosts, not a native full-system scanner and not an Android APK. It has no bundled trained models or ClamAV. Docker compatibility depends on the installed engine and platform; check the latest CI results.
+
+### Landing page
+
+The static public introduction is in `docs/index.html`. To publish it, the repository owner can enable GitHub Pages from Settings → Pages → Deploy from a branch → main → /docs. The landing page is separate from the local scanner; GitHub Pages does not run the Python backend.
+
+</details>
+
+## Optional VirusTotal reputation research
+
+<details>
+<summary>API key, quota, round-robin scheduling and report instructions</summary>
+
+Use VirusTotal only if its terms and your authorization permit the use case. The public API is restricted to non-commercial use and is not an antivirus replacement. Commercial/company workflows need an appropriate licensed service. See [API terms and limits](https://docs.virustotal.com/reference/public-vs-premium-api) and [authentication](https://docs.virustotal.com/reference/authentication).
+
+1. Sign in to your own VirusTotal account and obtain the key from [My API Key](https://www.virustotal.com/gui/my-apikey).
+2. Run a local scan, then locate its saved `report.json`. The reputation command selects review/high-priority records with SHA-256 hashes.
+3. Run the following command. It prompts for the key without echoing it if the `VT_API_KEY` environment variable is absent.
+
+```bash
+python sentinel_cli.py reputation "PATH/TO/report.json" --consent --limit 4
+```
+
+Replace the example path with the actual report location. `--consent` confirms that you have reviewed the terms and agree to transmit hashes. No files are uploaded. Hashes can still disclose information about known files. The key is not written to the repository or cache; never paste it into public issues or screenshots.
+
+To process multiple reports fairly:
+
+```bash
+python sentinel_cli.py reputation "REPORT_A/report.json" "REPORT_B/report.json" --consent --limit 4
+```
+
+The reputation queue alternates among reports using round-robin scheduling, deduplicates repeated hashes and uses a persistent SQLite cache (24-hour result freshness). It conservatively enforces four requests per rolling minute, 500 per rolling day and a per-command limit. HTTP 429 stops new requests until the local hold expires. The local cache/counters cannot account for API usage by external apps. No account or key rotation is used.
+
+Each report directory receives a separate `reputation_report.json` containing the provider response status, reported engine counts, date when available and supplementary advice. Existing local scan reports remain unchanged. Unknown hashes, blocked requests and zero malicious votes are not proof of safety. This opt-in reputation workflow is CLI-based; desktop and web API settings are not yet integrated. Live API calls require the operator's own authorized key.
+
+</details>
+
+## Safe validation
+
+Use Safe demo, harmless synthetic fixtures, official [EICAR](https://www.eicar.org/download-anti-malware-testfile/) or [AMTSO](https://www.amtso.org/security-features-check/) tests, and held-out labelled feature datasets for research. EICAR requires a configured signature engine or matching test rule. Do not create or execute malware to demonstrate scanner operation. Test fixtures and mocked API responses do not establish real-world malware accuracy.
 
 ## Supported files and security checks
 
