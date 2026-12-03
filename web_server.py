@@ -22,8 +22,8 @@ class State:
         def worker():
             try:
                 out=self.out/('web-'+secrets.token_hex(8));out.mkdir()
-                cmd=[sys.executable,str(ROOT/'sentinel_cli.py'),'scan',mode,'--out',str(out),'--max-files','1000']
-                if mode=='folder':cmd.append(str(self.source))
+                cmd=[sys.executable,str(ROOT/'universal.py'),mode,'--out',str(out),'--max-files','1000']
+                if mode=='folder':cmd+=['--path',str(self.source)]
                 # A fixed command and authorized root; no shell, user supplied arguments or external lookups.
                 proc=subprocess.run(cmd,cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=1800)
                 reports=list(out.glob('scan_*/report.json'))

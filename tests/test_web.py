@@ -5,7 +5,7 @@ from web_server import State,handler
 class WebTests(unittest.TestCase):
     def test_auth_and_demo(self):
         with tempfile.TemporaryDirectory() as d:
-            root=Path(d);source=root/'input';source.mkdir()
+            root=Path(d);source=root/'input';source.mkdir();(source/'benign.txt').write_text('Harmless sample')
             state=State(source,root/'out')
             server=ThreadingHTTPServer(('127.0.0.1',0),handler(state,0))
             port=server.server_address[1];server.RequestHandlerClass=handler(state,port)
@@ -26,4 +26,9 @@ class WebTests(unittest.TestCase):
                 while time.monotonic()<deadline and state.snapshot()['status']=='running':time.sleep(.1)
                 self.assertEqual(state.snapshot()['status'],'completed')
                 self.assertGreater(state.snapshot()['count'],0)
+                with urllib.request.urlopen(urllib.request.Request(base+'/api/scan',data=b'{"mode":"folder"}',headers=hdr)) as r:self.assertEqual(r.status,202)
+                deadline=time.monotonic()+20
+                while time.monotonic()<deadline and state.snapshot()['status']=='running':time.sleep(.1)
+                self.assertEqual(state.snapshot()['status'],'completed')
+                self.assertEqual(state.snapshot()['count'],1)
             finally:server.shutdown();server.server_close();thread.join()

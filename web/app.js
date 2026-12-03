@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id);
-let token='', connected=false;
+let token='', connected=false, running=false;
 async function request(url,options={}){
  const r=await fetch(url,{...options,headers:{'X-Local-Token':token,...options.headers}});
  if(!r.ok)throw Error('Request failed ('+r.status+')');
@@ -10,7 +10,7 @@ function message(s){$('message').textContent=s}
 async function refresh(){
  try{
   const data=await (await request('/api/status')).json();
-  connected=true; $('source').textContent='Authorized input: '+data.source;
+  connected=true;running=data.status==='running'; $('source').textContent='Authorized input: '+data.source;
   message('Scan status: '+data.status);
   $('scan').disabled=$('demo').disabled=data.status==='running';$('refresh').disabled=false;
   const c=data.coverage||{}; for(const [id,key] of [['processed','processed_files'],['review','review'],['matches','detection'],['pending','pending_files']]) $(id).textContent=c[key]??'—';
@@ -31,4 +31,4 @@ $('refresh').onclick=refresh;
 async function scan(mode){try{await request('/api/scan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode})});$('evidence').textContent='Select a row after completion.';await refresh()}catch(e){message(e.message)}}
 $('scan').onclick=()=>scan('folder');$('demo').onclick=()=>scan('demo');
 $('download').onclick=async()=>{try{const blob=await(await request('/api/report')).blob();const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='report.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){message(e.message)}};
-setInterval(()=>{if(connected)refresh()},3000);
+setInterval(()=>{if(connected&&running)refresh()},3000);
