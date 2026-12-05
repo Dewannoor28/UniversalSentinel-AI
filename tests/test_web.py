@@ -39,3 +39,15 @@ class WebTests(unittest.TestCase):
                 self.assertEqual(state.snapshot()['count'],1)
                 self.assertIn('000_sample.apk',state.snapshot()['rows'][0]['path'])
             finally:server.shutdown();server.server_close();thread.join()
+
+    def test_optional_web_session(self):
+        from local_web_session import LocalWebSession
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);source=root/'input';source.mkdir()
+            session=LocalWebSession(source,root/'out')
+            try:
+                with urllib.request.urlopen(session.url+'/') as r:self.assertEqual(r.status,200)
+                hdr={'X-Local-Token':session.token}
+                with urllib.request.urlopen(urllib.request.Request(session.url+'/api/status',headers=hdr)) as r:self.assertEqual(json.load(r)['status'],'ready')
+                self.assertTrue(session.stop());self.assertFalse(session.state.reserve())
+            finally:session.stop()

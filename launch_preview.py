@@ -25,10 +25,15 @@ def main():
     envdir=ROOT/('.preview_env-'+str(sys.version_info.major)+'.'+str(sys.version_info.minor))
     py=envdir/('Scripts/python.exe' if os.name=='nt' else 'bin/python')
     if a.build or a.installer or a.apk_tools or a.gui_tools:
-        if not py.is_file():venv.EnvBuilder(with_pip=True).create(envdir)
         if a.gui_tools:
-            run([py,'-m','pip','install','tkinterdnd2>=0.4,<1','keyring>=25,<27'])
-            run([py,'-m','pip','check'])
+            try:
+                if not py.is_file():venv.EnvBuilder(with_pip=True).create(envdir)
+                run([py,'-m','pip','install','tkinterdnd2>=0.4,<1','keyring>=25,<27'])
+                run([py,'-m','pip','check'])
+            except (OSError,RuntimeError,subprocess.CalledProcessError) as e:
+                print('Optional GUI tools unavailable; continuing with Browse and session-only API:',type(e).__name__,flush=True)
+        elif not py.is_file():venv.EnvBuilder(with_pip=True).create(envdir)
+        if a.gui_tools:pass
         elif a.apk_tools:
             run([py,'-m','pip','install','androguard>=4.1,<5'])
             run([py,'-m','pip','check'])

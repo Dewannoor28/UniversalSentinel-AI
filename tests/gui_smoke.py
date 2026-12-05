@@ -41,5 +41,10 @@ with tempfile.TemporaryDirectory() as tmp:
     dialogs[0].destroy()
     assert (app.report_dir/'recommendations.csv').is_file()
     assert app.report_view.advice(app.report_view.rows[0])['priority']=='Demo'
+    from unittest.mock import patch
+    with patch('desktop.webbrowser.open') as opened:
+        app.open_web_view();root.update();assert app.web_session and app.web_dialog.winfo_viewable()
+        opened.assert_called_once_with(app.web_session.url)
+        assert app.stop_web_view() and app.web_session is None
     root.destroy()
 print('Native report and stable window smoke test passed')

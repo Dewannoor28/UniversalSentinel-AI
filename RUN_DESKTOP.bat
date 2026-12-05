@@ -8,7 +8,7 @@ if not errorlevel 1 (
   py -3 launch_preview.py %*
   goto result
 )
-for %%V in (3.14 3.13 3.12 3.11 3.10) do (
+for %%V in (3.14 3.13 3.12 3.11 3.10 3.15) do (
   py -%%V -c "import tkinter" >nul 2>nul
   if not errorlevel 1 (
     py -%%V launch_preview.py %*

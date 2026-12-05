@@ -15,7 +15,7 @@ class State:
         self.out.mkdir(parents=True,exist_ok=True)
         if self.out==self.source or self.source in self.out.parents or self.out in self.source.parents:
             raise ValueError('Choose separate input and report directories, neither inside the other.')
-        self.lock=threading.Lock();self.job={'status':'ready'};self.report=None;self.token=secrets.token_urlsafe(32);self.trusted_project=trusted_project;self.cache=cache;self.config=None
+        self.lock=threading.Lock();self.job={'status':'ready'};self.report=None;self.token=secrets.token_urlsafe(32);self.trusted_project=trusted_project;self.cache=cache;self.config=None;self.closed=False
     def set_config(self,data):
         if not isinstance(data,dict):raise ValueError('Invalid config')
         if data.get('enabled') is not True:
@@ -28,7 +28,7 @@ class State:
         with self.lock:self.config=(key.strip(),limit,scope)
     def reserve(self):
         with self.lock:
-            if self.job['status']=='running':return False
+            if self.closed or self.job['status']=='running':return False
             self.report=None;self.job={'status':'running'};return True
     def start(self,mode,staged=None,reserved=False):
         if mode not in ('demo','folder'):raise ValueError('Invalid mode')

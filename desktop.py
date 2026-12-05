@@ -67,7 +67,7 @@ def build_command(root,mode,path='',trusted=False,xai=True,clam=False,limit=None
 class App:
     def __init__(self,win):
         self.win=win; win.title('UniversalSentinel | Security Center' if PUBLIC else 'UniversalSentinel AI | Security Center'); win.geometry(f'{min(1200,win.winfo_screenwidth()-60)}x{min(810,win.winfo_screenheight()-100)}'); win.minsize(min(950,win.winfo_screenwidth()-60),min(650,win.winfo_screenheight()-100))
-        self.q=queue.Queue(); self.proc=None; self.busy=False; self.latest=None; self.cancelled=False; self.report_dir=None; self.control=None; self.paused=False; self.active_mode=None; self.last_progress=None;self.selected_targets=[];self.vt_running=False;self.vt_cancel=threading.Event();self.vt_config=None;self.vt_path=None
+        self.q=queue.Queue(); self.proc=None; self.busy=False; self.latest=None; self.cancelled=False; self.report_dir=None; self.control=None; self.paused=False; self.active_mode=None; self.last_progress=None;self.selected_targets=[];self.vt_running=False;self.vt_cancel=threading.Event();self.vt_config=None;self.vt_path=None;self.web_session=None;self.web_dialog=None
         self.root=tk.StringVar(value=str(DEFAULT)); self.mode=tk.StringVar(value='Quick scan'); self.path=tk.StringVar(); self.trust=tk.BooleanVar(value=os.environ.get('SENTINEL_TRUST_CONFIRMED')=='1' and not PUBLIC); self.xai=tk.BooleanVar(value=not PUBLIC or PUBLIC_AI); self.clam=tk.BooleanVar(); self.limit=tk.StringVar(value='0'); self.progress_text=tk.StringVar(value='—\n—'); self.current_path=tk.StringVar(value='—'); self.report_path=tk.StringVar(value='—'); self.engine_text=tk.StringVar(value='—'); self.status=tk.StringVar(); self.count=tk.StringVar(value='—'); self.review=tk.StringVar(value='—'); self.detect=tk.StringVar(value='—'); self.cover=tk.StringVar(value='—')
         self.pref=Path.home()/'.universalsentinel_ui.json'; prefs={}
         try: prefs=json.loads(self.pref.read_text(encoding='utf-8'))
@@ -77,7 +77,7 @@ class App:
         head=ttk.Frame(outer); head.pack(fill='x'); brand=ttk.Frame(head); brand.pack(side='left',fill='x',expand=True)
         ttk.Label(brand,text='UniversalSentinel AI',style='Hero.TLabel').pack(anchor='w')
         self.label(brand,'Security center','নিরাপত্তা কেন্দ্র',style='Muted.TLabel').pack(anchor='w',pady=(3,0))
-        ttk.Button(head,text='English / বাংলা',command=self.toggle_language).pack(side='right',padx=(8,0)); self.theme_button=self.button(head,'Dark mode','কালো থিম',self.toggle_theme); self.theme_button.pack(side='right')
+        ttk.Button(head,text='English / বাংলা',command=self.toggle_language).pack(side='right',padx=(8,0)); self.theme_button=self.button(head,'Dark mode','কালো থিম',self.toggle_theme); self.theme_button.pack(side='right'); self.button(head,'Web view','ওয়েব ভিউ',self.open_web_view).pack(side='right',padx=(0,8))
         ttk.Separator(outer).pack(fill='x',pady=15)
         stats=ttk.Frame(outer); stats.pack(fill='x')
         for i,(en,bn,var) in enumerate([('Scanned items','স্ক্যান করা ফাইল',self.count),('Review alerts','যাচাই প্রয়োজন',self.review),('Signature matches*','সিগনেচার মিল*',self.detect),('Coverage warnings*','অসম্পূর্ণ / সতর্কতা',self.cover)]):
@@ -289,6 +289,52 @@ class App:
         if self.control:self.control.write_text('stop',encoding='utf8')
         if self.active_mode=='AI compatibility' and self.proc and self.proc.poll() is None:self.proc.terminate()
         self.status.set(self.tr('Stop requested · finishing current item and reports','বন্ধের অনুরোধ · বর্তমান ফাইল ও রিপোর্ট শেষ হচ্ছে'))
+    def open_web_view(self):
+        # The browser is optional. Native scan and report remain available.
+        if getattr(sys,'frozen',False):
+            messagebox.showinfo('Web view','Use RUN_WEB from the source package for the optional browser interface. The installed desktop scanner works independently.');return
+        if self.web_dialog and self.web_dialog.winfo_exists():
+            self.web_dialog.lift();return
+        if not self.web_session:
+            if self.busy or self.vt_running:
+                messagebox.showinfo('Web view','Finish the current desktop scan before starting a web session.');return
+            root=Path(self.root.get()).expanduser().resolve()
+            source=root/'Web_Scan_Input';out=root/'Web_Scan_Reports'
+            try:
+                from local_web_session import LocalWebSession
+                source.mkdir(parents=True,exist_ok=True)
+                trusted=root if self.trust.get() and not PUBLIC else None
+                self.web_session=LocalWebSession(source,out,trusted)
+            except Exception as e:
+                messagebox.showerror('Web view','Could not start local web service: '+str(e));return
+        session=self.web_session
+        w=tk.Toplevel(self.win);self.web_dialog=w;w.title('Optional local web view');w.transient(self.win)
+        frame=ttk.Frame(w,padding=16);frame.pack(fill='both',expand=True)
+        ttk.Label(frame,text='Local web dashboard',style='Section.TLabel').pack(anchor='w')
+        ttk.Label(frame,text='Desktop stays available. The browser uses a separate local scan session. Do not share the session token.',wraplength=480).pack(anchor='w',pady=8)
+        ttk.Label(frame,text='Local address').pack(anchor='w')
+        ttk.Entry(frame,textvariable=tk.StringVar(master=w,value=session.url),state='readonly',width=55).pack(fill='x')
+        ttk.Label(frame,text='Session token (paste into browser to connect)').pack(anchor='w',pady=(8,0))
+        ttk.Entry(frame,textvariable=tk.StringVar(master=w,value=session.token),state='readonly',width=55).pack(fill='x')
+        def copy_token():
+            self.win.clipboard_clear();self.win.clipboard_append(session.token)
+        bar=ttk.Frame(frame);bar.pack(fill='x',pady=8)
+        ttk.Button(bar,text='Copy token',command=copy_token).pack(side='left')
+        ttk.Button(bar,text='Open browser',command=lambda:webbrowser.open(session.url)).pack(side='left',padx=6)
+        ttk.Button(bar,text='Stop web view',command=self.stop_web_view).pack(side='left')
+        ttk.Button(frame,text='Open web input folder',command=lambda:self.open_path(session.state.source)).pack(anchor='w')
+        ttk.Label(frame,text='Drag a file into the browser or use its input folder. Browser API settings are separate and session-only.',wraplength=480).pack(anchor='w',pady=(8,0))
+        w.protocol('WM_DELETE_WINDOW',w.destroy)
+        webbrowser.open(session.url)
+    def stop_web_view(self,quiet=False):
+        if not self.web_session:return True
+        if not self.web_session.stop():
+            if not quiet:messagebox.showinfo('Web view','A web scan is running. Stop web view after its report is ready.')
+            return False
+        self.web_session=None
+        if self.web_dialog and self.web_dialog.winfo_exists():self.web_dialog.destroy()
+        self.web_dialog=None
+        return True
     def open_path(self,p):
         if os.name=='nt':os.startfile(p)
         else:subprocess.Popen(['open' if sys.platform=='darwin' else 'xdg-open',str(p)])
@@ -358,6 +404,7 @@ class App:
         if self.busy:
             if not messagebox.askyesno(self.tr('Scan running','স্ক্যান চলছে'),self.tr('Stop current scan and exit? Partial results may be incomplete.','স্ক্যান বন্ধ করে বের হবেন? ফলাফল অসম্পূর্ণ হতে পারে।')):return
             self.cancel();return
+        if not self.stop_web_view():return
         self.win.destroy()
 
 if __name__=='__main__':
