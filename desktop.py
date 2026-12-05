@@ -5,6 +5,8 @@ import tkinter as tk
 from tkinter import font as tkfont
 from tkinter import ttk, filedialog, messagebox
 from report_view import ReportView
+from gui_extras import make_root, register_drop
+from api_settings import APISettings
 
 HOME = Path(sys.executable if getattr(sys,'frozen',False) else __file__).resolve().parent
 PUBLIC = os.environ.get('SENTINEL_PUBLIC') == '1'
@@ -49,9 +51,9 @@ def build_command(root,mode,path='',trusted=False,xai=True,clam=False,limit=None
     if kind=='desktop':
         args+=['--out',str(root/'Scan_Reports'/'Desktop'),'--max-files',str(limit)]
         if mode=='Custom file / folder':
-            p=Path(path).expanduser();
-            if not path or not p.exists(): raise ValueError('Select an existing file or folder.')
-            args+=['--path',str(p.resolve())]
+            targets=path if isinstance(path,(list,tuple)) else [path]
+            if not targets or any(not x or not Path(x).expanduser().exists() for x in targets): raise ValueError('Select existing files or folders.')
+            for x in targets:args+=['--path',str(Path(x).expanduser().resolve())]
         if mode not in ('Safe demo','Software inventory'): args+=['--apk-manifest']
     elif kind=='android':
         if mode=='APK folder':
@@ -65,7 +67,7 @@ def build_command(root,mode,path='',trusted=False,xai=True,clam=False,limit=None
 class App:
     def __init__(self,win):
         self.win=win; win.title('UniversalSentinel | Security Center' if PUBLIC else 'UniversalSentinel AI | Security Center'); win.geometry(f'{min(1200,win.winfo_screenwidth()-60)}x{min(810,win.winfo_screenheight()-100)}'); win.minsize(min(950,win.winfo_screenwidth()-60),min(650,win.winfo_screenheight()-100))
-        self.q=queue.Queue(); self.proc=None; self.busy=False; self.latest=None; self.cancelled=False; self.report_dir=None; self.control=None; self.paused=False; self.active_mode=None; self.last_progress=None
+        self.q=queue.Queue(); self.proc=None; self.busy=False; self.latest=None; self.cancelled=False; self.report_dir=None; self.control=None; self.paused=False; self.active_mode=None; self.last_progress=None;self.selected_targets=[];self.vt_running=False;self.vt_cancel=threading.Event();self.vt_config=None;self.vt_path=None
         self.root=tk.StringVar(value=str(DEFAULT)); self.mode=tk.StringVar(value='Quick scan'); self.path=tk.StringVar(); self.trust=tk.BooleanVar(value=os.environ.get('SENTINEL_TRUST_CONFIRMED')=='1' and not PUBLIC); self.xai=tk.BooleanVar(value=not PUBLIC or PUBLIC_AI); self.clam=tk.BooleanVar(); self.limit=tk.StringVar(value='0'); self.progress_text=tk.StringVar(value='—\n—'); self.current_path=tk.StringVar(value='—'); self.report_path=tk.StringVar(value='—'); self.engine_text=tk.StringVar(value='—'); self.status=tk.StringVar(); self.count=tk.StringVar(value='—'); self.review=tk.StringVar(value='—'); self.detect=tk.StringVar(value='—'); self.cover=tk.StringVar(value='—')
         self.pref=Path.home()/'.universalsentinel_ui.json'; prefs={}
         try: prefs=json.loads(self.pref.read_text(encoding='utf-8'))
@@ -84,7 +86,12 @@ class App:
         left=ttk.Frame(body,padding=(0,0,18,0)); left.grid(row=0,column=0,sticky='nsew'); right=ttk.Frame(body); right.grid(row=0,column=1,sticky='nsew'); right.columnconfigure(0,weight=1,minsize=420); right.rowconfigure(1,weight=1)
         self.label(left,'Scan setup','স্ক্যান সেটআপ',style='Section.TLabel').pack(anchor='w',pady=(0,10))
         self.entry(left,'Report workspace' if PUBLIC else 'Model location (not scan target)','রিপোর্ট ফোল্ডার' if PUBLIC else 'মডেলের ঠিকানা (স্ক্যানের নয়)',self.root,lambda:self.choose(self.root,True)); self.label(left,'Scan mode','স্ক্যানের ধরন').pack(anchor='w',pady=(10,3)); self.modebox=ttk.Combobox(left,state='readonly'); self.modebox.pack(fill='x'); self.modebox.bind('<<ComboboxSelected>>',self.mode_selected); self.refresh_modes()
-        self.pathframe=ttk.Frame(left); self.pathframe.pack(fill='x',pady=(4,0)); self.entry(self.pathframe,'Target path','স্ক্যানের ঠিকানা',self.path,lambda:self.choose(self.path,True)); self.button(self.pathframe,'Select individual file','একটি ফাইল নির্বাচন',lambda:self.choose(self.path,False)).pack(anchor='e',pady=3)
+        self.pathframe=ttk.Frame(left); self.pathframe.pack(fill='x',pady=(4,0)); self.entry(self.pathframe,'Target path','স্ক্যানের ঠিকানা',self.path,lambda:self.choose(self.path,True)); self.button(self.pathframe,'Select files','ফাইল নির্বাচন',self.choose_files).pack(anchor='e',pady=3)
+        self.drop_text=tk.StringVar(value='Drop files / folders here or browse')
+        drop=ttk.Label(left,textvariable=self.drop_text,style='Card.TLabel',anchor='center',padding=(6,10));drop.pack(fill='x',pady=(8,0));self.drop_supported=register_drop(drop,self.select_targets)
+        if not self.drop_supported:self.drop_text.set('Browse files / folders · drag-and-drop add-on not loaded')
+        drop.bind('<Button-1>',lambda e:self.choose_files())
+        self.path.trace_add('write',self.path_changed)
         self.limit_label=self.label(left,'Automatic coverage: no file cap for Custom / Full / Deep','কাস্টম / পূর্ণ / বিস্তারিত স্ক্যানে ফাইল সংখ্যা সীমা নেই',wraplength=370); self.limit_label.pack(anchor='w',pady=(9,3)); self.ai_check=self.check(left,'Enable trusted bundled AI' if PUBLIC else 'Trust my locally trained models','বিশ্বস্ত AI মডেল ব্যবহার' if PUBLIC else 'নিজের প্রশিক্ষিত মডেল ব্যবহার',self.trust); self.ai_check.pack(anchor='w',pady=(10,0)); self.xai_check=self.check(left,'Explain AI review alerts (XAI)','AI ফলাফল ব্যাখ্যা (XAI)',self.xai); self.xai_check.pack(anchor='w'); self.check(left,'Use installed ClamAV (optional)','ClamAV ব্যবহার (ঐচ্ছিক)',self.clam).pack(anchor='w'); self.label(left,'Read-only scan. No uploads or deletion. *Review evidence.','শুধু পড়ার অনুমতি। আপলোড বা ফাইল মুছবে না। *প্রমাণ যাচাই করুন।',style='Muted.TLabel',wraplength=375).pack(anchor='w',pady=10)
         if PUBLIC and not PUBLIC_AI:
             self.ai_check.configure(state='disabled'); self.xai_check.configure(state='disabled'); self.trust.set(False); self.xai.set(False)
@@ -112,6 +119,7 @@ class App:
         self.button(report_actions,'Incomplete / Skipped','অসম্পূর্ণ / বাদ পড়া',self.open_issues).pack(side='left',padx=(0,6))
         self.button(report_actions,'Scan history','স্ক্যানের ইতিহাস',self.history).pack(side='left')
         self.report_view=ReportView(report_page);self.report_view.pack(fill='both',expand=True)
+        self.api_settings=APISettings(self.tabs,self.vt_latest);self.tabs.add(self.api_settings,text=self.tr('API settings','API সেটিংস'))
         ttk.Separator(outer).pack(fill='x',pady=(4,8)); self.label(outer,'Local analysis  •  '+platform.system()+'  •  No indicators is not a safety guarantee.','স্থানীয় বিশ্লেষণ  •  '+platform.system()+'  •  কোনো সংকেত না পাওয়া নিরাপত্তার নিশ্চয়তা নয়।',style='Muted.TLabel').pack(anchor='w')
         self.mode_changed(); self.apply_theme(); self.status.set(self.tr('Ready · no scan running','প্রস্তুত · কোনো স্ক্যান চলছে না')); self.write(self.tr('Static preview: start with Safe demo. Android USB requires authorized ADB.','স্ট্যাটিক সংস্করণ: নিরাপদ ডেমো দিয়ে শুরু করুন। Android USB-তে অনুমোদিত ADB প্রয়োজন।') if PUBLIC and not PUBLIC_AI else self.tr('Start with AI compatibility, then Safe demo. Android USB requires authorized ADB.','প্রথমে AI সামঞ্জস্য পরীক্ষা, তারপর নিরাপদ ডেমো চালান। Android USB-তে অনুমোদিত ADB প্রয়োজন।')); win.protocol('WM_DELETE_WINDOW',self.close); win.after(100,self.poll)
     def tr(self,en,bn): return bn if self.lang=='bn' else en
@@ -134,7 +142,7 @@ class App:
     def toggle_language(self):
         self.lang='bn' if self.lang=='en' else 'en'
         for w,en,bn in self.labels:w.configure(text=self.tr(en,bn))
-        self.refresh_modes(); self.mode_changed(); self.tabs.tab(0,text=self.tr('Scan center','স্ক্যান কেন্দ্র')); self.tabs.tab(1,text=self.tr('Security report','নিরাপত্তা রিপোর্ট')); self.apply_theme(); self.save_prefs()
+        self.refresh_modes(); self.mode_changed(); self.tabs.tab(0,text=self.tr('Scan center','স্ক্যান কেন্দ্র')); self.tabs.tab(1,text=self.tr('Security report','নিরাপত্তা রিপোর্ট')); self.tabs.tab(2,text=self.tr('API settings','API সেটিংস')); self.apply_theme(); self.save_prefs()
         if not self.busy:self.status.set(self.tr('Ready · review the activity log','প্রস্তুত · কার্যক্রমের লগ দেখুন'))
     def toggle_theme(self):self.dark=not self.dark; self.apply_theme(); self.save_prefs()
     def apply_theme(self):
@@ -146,9 +154,22 @@ class App:
         if hasattr(self,'log'):self.log.configure(bg=panel,fg=ink,insertbackground=ink,highlightbackground=line,highlightcolor=line,font=(family,10))
         if hasattr(self,'report_view'):self.report_view.text.configure(bg=panel,fg=ink,insertbackground=ink,font=(family,11)); st.configure('Treeview',background=field,fieldbackground=field,foreground=ink,rowheight=max(24,int(tkfont.nametofont('TkDefaultFont').metrics('linespace')*1.45))); st.configure('Treeview.Heading',background=panel,foreground=ink,font=(family,10,'bold')); st.map('Treeview',background=[('selected',bgbutton)],foreground=[('selected',fgbutton)])
         if hasattr(self,'theme_button'):self.theme_button.configure(text=self.tr('Light mode','সাদা থিম') if self.dark else self.tr('Dark mode','কালো থিম'))
+    def path_changed(self,*args):
+        self.selected_targets=[]
     def choose(self,var,folder):
-        p=filedialog.askdirectory() if folder else filedialog.askopenfilename();
-        if p: var.set(p)
+        p=filedialog.askdirectory() if folder else filedialog.askopenfilename()
+        if p:var.set(p)
+    def choose_files(self):
+        if self.busy or self.vt_running:return
+        paths=filedialog.askopenfilenames()
+        if paths:self.select_targets(paths)
+    def select_targets(self,paths):
+        if self.busy or self.vt_running:return
+        paths=list(dict.fromkeys(str(Path(x).expanduser()) for x in paths if x))
+        if not paths or any(not Path(x).exists() for x in paths):messagebox.showerror('Scan input','Select existing local files or folders.');return
+        self.mode.set('Custom file / folder');self.refresh_modes();self.mode_changed()
+        self.path.set(paths[0] if len(paths)==1 else str(len(paths))+' selected targets (edit to replace)');self.selected_targets=paths
+        self.drop_text.set(str(len(paths))+' target(s) selected · press Start scan')
     def mode_changed(self):
         if hasattr(self,'limit_label'):
             if self.mode.get() in ('Custom file / folder','APK folder'):
@@ -163,14 +184,18 @@ class App:
         if int(self.log.index('end-1c').split('.')[0])>5000:self.log.delete('1.0','1001.0')
         self.log.see('end'); self.log.configure(state='disabled')
     def run(self):
-        if self.busy:return
+        if self.busy or self.vt_running:return
         mode=self.mode.get()
         if mode not in ('Safe demo','AI compatibility') and not messagebox.askyesno(self.tr('Authorization','অনুমতি'),self.tr('Scan only your own or explicitly authorized device/files?','শুধু নিজের বা অনুমোদিত ডিভাইস ও ফাইল স্ক্যান করবেন?')+ (self.tr('\nUse existing approved root only?','\nশুধু বিদ্যমান অনুমোদিত রুট ব্যবহার করবেন?') if mode=='Android existing root' else '')):return
         if PUBLIC_AI and self.trust.get() and not getattr(self,'bundle_consent',False):
             if not messagebox.askyesno(self.tr('Trust bundled model files?','মডেল ফাইল বিশ্বাস করেন?'),self.tr('Only enable models from a publisher you trust. Bundled joblib files can execute code. Continue?','শুধু বিশ্বস্ত প্রকাশকের মডেল চালান। joblib ফাইল কোড চালাতে পারে। চালাবেন?')): return
             self.bundle_consent=True
-        try: cmd=build_command(self.root.get(),mode,self.path.get(),self.trust.get(),self.xai.get(),self.clam.get(),None)
+        try: cmd=build_command(self.root.get(),mode,self.selected_targets if mode=='Custom file / folder' and self.selected_targets else self.path.get(),self.trust.get(),self.xai.get(),self.clam.get(),None)
         except Exception as e: messagebox.showerror(self.tr('Setup required','সেটআপ প্রয়োজন'),str(e)); return
+        self.vt_config=None
+        if mode not in ('Safe demo','AI compatibility','Software inventory'):
+            try:self.vt_config=self.api_settings.config(custom=mode=='Custom file / folder')
+            except Exception as e:self.write('VirusTotal disabled for this scan: '+str(e));self.api_settings.status.set(str(e))
         self.latest=None; self.report_dir=None; self.report_path.set('—'); self.cancelled=False; self.paused=False; self.active_mode=mode; self.last_progress=None; self.busy=True; self.report_view.reset(); self.tabs.select(0)
         fd,control=tempfile.mkstemp(prefix='us_scan_',suffix='.control');os.close(fd);self.control=Path(control);self.control.write_text('run',encoding='utf8')
         self.start.configure(state='disabled'); self.stop.configure(state='normal'); self.pause_btn.configure(state='normal' if mode!='AI compatibility' else 'disabled');self.pause_btn.configure(text=self.tr('Pause','বিরতি'));self.progress.configure(mode='indeterminate');self.progress.start(80)
@@ -225,6 +250,12 @@ class App:
                     path,data=val
                     if self.report_dir and path.parent==self.report_dir:
                         self.report_view.load(data,path);self.tabs.select(1)
+                elif kind=='vt_progress':
+                    self.status.set('Local scan finished · reputation: {} requests / {} rows'.format(*val))
+                elif kind=='vt_done':
+                    path,data,error=val;self.vt_running=False;self.vt_config=None;self.start.configure(state='normal');self.stop.configure(state='disabled');self.progress.stop()
+                    if error:self.write('VirusTotal unavailable: '+error);self.status.set('Local scan complete · external lookup unavailable');self.load_native_report()
+                    else:self.report_view.load(data,path);self.tabs.select(1);self.status.set('Local scan and reputation report ready');self.write('Combined report: '+str(path));self.api_settings.status.set('Combined report saved')
                 elif kind=='report_error':
                     path,error=val
                     if self.report_dir and path.parent==self.report_dir:self.report_view.reset('Report unavailable: '+error);self.write('Report unavailable: '+error)
@@ -235,6 +266,8 @@ class App:
                         except OSError:pass
                         self.control=None
                     self.status.set(self.tr('Stopped · see pending / coverage report','বন্ধ · বাকি ফাইল দেখুন') if val==130 or self.cancelled else self.tr('Completed · review coverage','সম্পন্ন · কভারেজ যাচাই করুন') if val==0 else self.tr(f'Finished with code {val} · see log',f'কোড {val} · লগ দেখুন')); self.summarize(); self.load_native_report()
+                    if val==0 and not self.cancelled and self.vt_config and self.report_dir:self.start_vt(self.vt_config)
+                    self.vt_config=None
         except queue.Empty:pass
         self.win.after(100,self.poll)
     def summarize(self):
@@ -250,6 +283,7 @@ class App:
         if not self.busy or not self.control or self.cancelled:return
         self.paused=not self.paused;self.control.write_text('pause' if self.paused else 'run',encoding='utf8');self.pause_btn.configure(text=self.tr('Resume','চালু করুন') if self.paused else self.tr('Pause','বিরতি'));self.status.set(self.tr('Pause requested · after current item','বিরতির অনুরোধ · বর্তমান ফাইলের পরে') if self.paused else self.tr('Resuming…','আবার চলছে…'))
     def cancel(self):
+        if self.vt_running:self.vt_cancel.set();self.status.set('Stopping external lookups after current request');return
         self.cancelled=True;self.pause_btn.configure(state='disabled')
         if self.control:self.control.write_text('stop',encoding='utf8')
         if self.active_mode=='AI compatibility' and self.proc and self.proc.poll() is None:self.proc.terminate()
@@ -284,9 +318,29 @@ class App:
         ttk.Button(top,text='Previous',command=lambda:show(page[0]-1)).pack(side='right');ttk.Button(top,text='Next',command=lambda:show(page[0]+1)).pack(side='right');show(0)
         def close():f.close();w.destroy()
         w.protocol('WM_DELETE_WINDOW',close)
+    def vt_latest(self):
+        if self.busy or self.vt_running:return
+        if not self.report_dir or not (self.report_dir/'report.json').is_file():messagebox.showinfo('VirusTotal','Complete a local scan first.');return
+        try:config=self.api_settings.config(custom=self.active_mode=='Custom file / folder',force=True)
+        except Exception as e:self.api_settings.status.set(str(e));return
+        self.start_vt(config)
+    def start_vt(self,config):
+        if self.vt_running or not self.report_dir:return
+        path=self.report_dir/'report.json'
+        if not path.is_file():return
+        self.vt_running=True;self.vt_cancel.clear();self.start.configure(state='disabled');self.stop.configure(state='normal');self.status.set('Local scan finished · checking external reputation');self.progress.configure(mode='indeterminate');self.progress.start(80)
+        def work():
+            try:
+                from combined_reputation import combine,write_combined
+                data=json.loads(path.read_text(encoding='utf8'))
+                result=combine(data,*config,cancel=self.vt_cancel,progress=lambda a,b:self.q.put(('vt_progress',(a,b))))
+                out=write_combined(path,result);self.q.put(('vt_done',(out,result,None)))
+            except Exception as e:self.q.put(('vt_done',(path,None,type(e).__name__)))
+        threading.Thread(target=work,daemon=True).start()
     def load_native_report(self):
         if not self.report_dir:return
-        path=self.report_dir/'report.json'
+        path=self.report_dir/'combined_report.json'
+        if not path.is_file():path=self.report_dir/'report.json'
         if not path.is_file():return
         def reader():
             try:self.q.put(('report_data',(path,json.loads(path.read_text(encoding='utf-8')))))
@@ -298,10 +352,12 @@ class App:
     def history(self):
         base=Path(self.root.get())/'Scan_Reports'; base.mkdir(parents=True,exist_ok=True);self.open_path(base)
     def close(self):
+        if self.vt_running:
+            self.vt_cancel.set();messagebox.showinfo('VirusTotal','Stopping external requests. Close after report is saved.');return
         if self.busy:
             if not messagebox.askyesno(self.tr('Scan running','স্ক্যান চলছে'),self.tr('Stop current scan and exit? Partial results may be incomplete.','স্ক্যান বন্ধ করে বের হবেন? ফলাফল অসম্পূর্ণ হতে পারে।')):return
             self.cancel();return
         self.win.destroy()
 
 if __name__=='__main__':
-    root=tk.Tk(); App(root); root.mainloop()
+    root=make_root(); App(root); root.mainloop()

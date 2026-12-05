@@ -31,4 +31,11 @@ class WebTests(unittest.TestCase):
                 while time.monotonic()<deadline and state.snapshot()['status']=='running':time.sleep(.1)
                 self.assertEqual(state.snapshot()['status'],'completed')
                 self.assertEqual(state.snapshot()['count'],1)
+                drop_headers=dict(hdr,**{'X-File-Name':'..%2Fsample.apk','Content-Type':'application/octet-stream'})
+                with urllib.request.urlopen(urllib.request.Request(base+'/api/drop',data=b'Harmless APK fixture',headers=drop_headers)) as r:self.assertEqual(r.status,202)
+                deadline=time.monotonic()+20
+                while time.monotonic()<deadline and state.snapshot()['status']=='running':time.sleep(.1)
+                self.assertEqual(state.snapshot()['status'],'completed')
+                self.assertEqual(state.snapshot()['count'],1)
+                self.assertIn('file_sample.apk',state.snapshot()['rows'][0]['path'])
             finally:server.shutdown();server.server_close();thread.join()

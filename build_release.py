@@ -52,7 +52,7 @@ def build(args):
                 worker_opts+=['--copy-metadata',pkg]
             export_pack(Path(args.ai_project).resolve(),stage/'model_pack')
         run(base+worker_opts+[ROOT/'public_worker.py'])
-        run(base+['--windowed' if win or mac else '--console','--name','UniversalSentinel',ROOT/'public_gui.py'])
+        run(base+['--windowed' if win or mac else '--console','--name','UniversalSentinel','--collect-all','tkinterdnd2','--collect-all','keyring',ROOT/'public_gui.py'])
         if mac:shutil.copytree(dist/'UniversalSentinel.app',stage/'UniversalSentinel.app',symlinks=True)
         else:shutil.copytree(dist/'UniversalSentinel',stage,dirs_exist_ok=True,symlinks=True)
         shutil.copytree(dist/'sentinel-worker',stage/'worker',symlinks=True)

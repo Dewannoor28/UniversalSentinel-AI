@@ -11,6 +11,11 @@ class Commands(unittest.TestCase):
             with patch.object(g,'worker_python',return_value=Path(sys.executable)):
                 cmd=g.build_command(d,'Custom file / folder',str(p),True,True,False,15)
             self.assertEqual(Path(cmd[cmd.index('--path')+1]).resolve(),p.resolve());self.assertIn('--trusted-local-models',cmd);self.assertIn('--xai',cmd);self.assertIn('15',cmd)
+    def test_multi_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/'a.apk';q=Path(d)/'b.zip';p.touch();q.touch()
+            cmd=g.build_command(d,'Custom file / folder',[str(p),str(q)])
+            self.assertEqual(cmd.count('--path'),2)
     def test_apk_args(self):
         with tempfile.TemporaryDirectory() as d:
             with patch.object(g,'worker_python',return_value=Path(sys.executable)):

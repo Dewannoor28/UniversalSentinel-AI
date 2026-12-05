@@ -5,6 +5,12 @@ on:
     paths:
       - '*.py'
       - 'RUN_DESKTOP.*'
+      - 'RUN_LOCAL_AI.bat'
+      - 'RUN_WEB.*'
+      - 'web/**'
+      - 'Dockerfile'
+      - 'compose.yaml'
+      - 'requirements-release.txt'
       - 'tests/**'
       - '.github/workflows/compatibility.yml'
   workflow_dispatch:
@@ -33,6 +39,10 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Check standard-library source launcher
         run: python launch_preview.py --self-test
+      - name: Windows web interpreter probe
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: RUN_WEB.bat --check
       - name: Linux GUI smoke test
         if: runner.os == 'Linux'
         run: |

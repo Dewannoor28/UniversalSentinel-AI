@@ -13,6 +13,7 @@ def main():
     g.add_argument('--self-test',action='store_true')
     g.add_argument('--installer',action='store_true')
     g.add_argument('--apk-tools',action='store_true',help='Install optional APK manifest decoder, then launch')
+    g.add_argument('--gui-tools',action='store_true',help='Install optional native drag-and-drop and OS credential support')
     a=p.parse_args()
     if sys.version_info.major!=3 or sys.version_info.minor<10:
         raise SystemExit('Use Python 3.10 or newer with Tk support. See README.')
@@ -23,9 +24,12 @@ def main():
     # Optional packages are isolated by Python version; never reuse another version's environment.
     envdir=ROOT/('.preview_env-'+str(sys.version_info.major)+'.'+str(sys.version_info.minor))
     py=envdir/('Scripts/python.exe' if os.name=='nt' else 'bin/python')
-    if a.build or a.installer or a.apk_tools:
+    if a.build or a.installer or a.apk_tools or a.gui_tools:
         if not py.is_file():venv.EnvBuilder(with_pip=True).create(envdir)
-        if a.apk_tools:
+        if a.gui_tools:
+            run([py,'-m','pip','install','tkinterdnd2>=0.4,<1','keyring>=25,<27'])
+            run([py,'-m','pip','check'])
+        elif a.apk_tools:
             run([py,'-m','pip','install','androguard>=4.1,<5'])
             run([py,'-m','pip','check'])
         else:
@@ -34,7 +38,7 @@ def main():
                 run([py,'-m','pip','install','-r',req]);run([py,'-m','pip','check']);stamp.touch()
             run([py,ROOT/'build_release.py']+(['--installer'] if a.installer else []));return
     if a.self_test:
-        for f in ('test_gui.py','test_public_release.py','test_sentinel.py','test_universal.py','test_coverage.py','test_source_preview.py','test_report_advice.py','test_reputation.py','test_web.py'):
+        for f in ('test_gui.py','test_public_release.py','test_sentinel.py','test_universal.py','test_coverage.py','test_source_preview.py','test_report_advice.py','test_reputation.py','test_web.py','test_combined_reputation.py'):
             run([sys.executable,'-m','unittest','discover','-s','tests','-p',f])
         return
     env=os.environ.copy();env['SENTINEL_SOURCE_PREVIEW']='1';env.pop('SENTINEL_MODEL_ROOT',None);env.pop('SENTINEL_TRUST_CONFIRMED',None)

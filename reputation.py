@@ -21,13 +21,13 @@ class Reputation:
         self.db.execute('CREATE TABLE IF NOT EXISTS hold (until REAL)')
         self.db.commit()
     def close(self):self.db.close()
-    def lookup(self,sha):
+    def lookup(self,sha,use_cache=True):
         if not re.fullmatch('[0-9a-f]{64}',sha):return {'status':'invalid hash'}
         now=time.time()
         self.db.execute('BEGIN IMMEDIATE')
         try:
             row=self.db.execute('SELECT at,result FROM cache WHERE sha=?',(sha,)).fetchone()
-            if row and now-row[0]<86400:
+            if use_cache and row and now-row[0]<86400:
                 return dict(json.loads(row[1]),cached=True)
             if self.used>=self.limit:return {'status':'local session budget reached'}
             if self.db.execute('SELECT 1 FROM hold WHERE until>?',(now,)).fetchone():return {'status':'provider paused'}

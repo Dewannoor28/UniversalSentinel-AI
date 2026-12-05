@@ -20,6 +20,8 @@ def assess(record, demo=False):
     models=[r.get('engines',{}).get('EMBER_AI',{}) for r in parts]
     evaluated=[m for m in models if m.get('status')=='evaluated']
     alerts=[m for m in evaluated if m.get('probability',0)>=m.get('threshold',1)]
+    vt=[p.get('engines',{}).get('VirusTotal',{}) for p in parts]
+    vt_alert=any(v.get('status')=='found' and (v.get('stats',{}).get('malicious',0) or v.get('stats',{}).get('suspicious',0)) for v in vt)
     signatures=[f for f in findings if f.get('kind')=='signature']
     tests=[f for f in findings if f.get('kind')=='test']
     indicators=[f for f in findings if f.get('kind') not in ('test','signature')]
@@ -29,8 +31,8 @@ def assess(record, demo=False):
         level='Demo'; action='No removal'; reason='Harmless synthetic demonstration; results are not real malware detections.'
     elif signatures:
         level='High priority'; action='Isolate / verify before removal'; reason='A configured signature source matched. Verify the source and use trusted security software or IT support before quarantine or removal.'
-    elif alerts or indicators or 'review' in record.get('status','').lower():
-        level='Review'; action='Do not run; investigate'; reason='Model threshold or static indicators triggered review. This is not proof of malware; verify publisher, origin and independent security results.'
+    elif vt_alert or alerts or indicators or 'review' in record.get('status','').lower():
+        level='Review'; action='Do not run; investigate'; reason='Model, static indicators or external reputation triggered review. This is not proof of malware; verify publisher, origin and independent security results.'
     elif tests:
         level='Test'; action='No removal'; reason='Harmless test indicator.'
     elif warnings or record.get('status')=='Incomplete' or any(m.get('status') in ('error','skipped') for m in models):
@@ -51,6 +53,9 @@ def assess(record, demo=False):
     for f in findings:
         name=str(f.get('name','Indicator')); evidence=str(f.get('evidence',''))
         explanations.append(name+(' — '+evidence if evidence else ''))
+    for v in vt:
+        if v.get('status')=='found':explanations.append('VirusTotal reputation: '+str(v.get('stats',{}))+' | date (Unix): '+str(v.get('last_analysis_date','unknown'))+(' | cached' if v.get('cached') else ''))
+        elif v.get('status'):explanations.append('VirusTotal: '+str(v['status'])+' — not a benign verdict')
     for m in models:
         if m.get('status')=='evaluated':
             explanations.append('AI: {} / {} | score {:.2%} | threshold {:.2%} | {}'.format(m.get('dataset',''),m.get('model',''),m.get('probability',0),m.get('threshold',0),m.get('prediction','')))

@@ -435,7 +435,7 @@ Reports default to the user's `UniversalSentinel_Reports` directory. Specify `--
 3. Open http://127.0.0.1:8000 and enter the local session token printed by the terminal. Keep the terminal open.
 4. Start Safe demo or Scan authorized input. Select a result to read evidence and recommendations; download the complete JSON report if needed.
 
-Use `python web_server.py --input "PATH"` to choose a different authorized input at launch. Input and report directories must be separate. Only one job is permitted at a time. The web UI is a static-scanner interface with a 1,000-input-file limit and first 200 result rows displayed; the saved report contains the full recorded results. No file upload, remote API lookup, private AI model inference, or host inventory is enabled through this interface. This is a local single-user prototype, not a public or production web service. Do not expose its port to other devices or the internet.
+Use `python web_server.py --input "PATH"` to choose a different authorized input at launch. Input and report directories must be separate. Only one job is permitted at a time. The web UI defaults to static scanning with a 1,000-input-file limit and first 200 result rows displayed; the saved report contains the full recorded results. Local single-file staging, optional hash reputation and explicit trusted-project inference are available; host inventory is not exposed. This is a local single-user prototype, not a public or production web service. Do not expose its port to other devices or the internet.
 
 ### Docker
 
@@ -478,13 +478,23 @@ python sentinel_cli.py reputation "REPORT_A/report.json" "REPORT_B/report.json" 
 
 The reputation queue alternates among reports using round-robin scheduling, deduplicates repeated hashes and uses a persistent SQLite cache (24-hour result freshness). It conservatively enforces four requests per rolling minute, 500 per rolling day and a per-command limit. HTTP 429 stops new requests until the local hold expires. The local cache/counters cannot account for API usage by external apps. No account or key rotation is used.
 
-Each report directory receives a separate `reputation_report.json` containing the provider response status, reported engine counts, date when available and supplementary advice. Existing local scan reports remain unchanged. Unknown hashes, blocked requests and zero malicious votes are not proof of safety. This opt-in reputation workflow is CLI-based; desktop and web API settings are not yet integrated. Live API calls require the operator's own authorized key.
+Each report directory receives a separate `reputation_report.json` containing the provider response status, reported engine counts, date when available and supplementary advice. Existing local scan reports remain unchanged. Unknown hashes, blocked requests and zero malicious votes are not proof of safety. This CLI workflow is also available; desktop and local web offer optional API settings and a separate combined report. Live API calls require the operator's own authorized key.
 
 </details>
 
 ## Safe validation
 
 Use Safe demo, harmless synthetic fixtures, official [EICAR](https://www.eicar.org/download-anti-malware-testfile/) or [AMTSO](https://www.amtso.org/security-features-check/) tests, and held-out labelled feature datasets for research. EICAR requires a configured signature engine or matching test rule. Do not create or execute malware to demonstrate scanner operation. Test fixtures and mocked API responses do not establish real-world malware accuracy.
+
+## Integrated graphical scanning and optional API settings
+
+**Desktop:** run `RUN_DESKTOP.bat --gui-tools` on Windows or `bash RUN_DESKTOP.sh --gui-tools` on Linux/macOS once to install the optional drag-and-drop and OS credential-store dependencies in an isolated Python environment. For the existing Windows trusted-model project, run `RUN_LOCAL_AI.bat --gui-tools` once instead. Subsequent launches do not require this flag. If the OS/Tk drag-and-drop add-on is unavailable, Browse and multiple-file selection remain usable. Drop a file, APK, ZIP or folder onto the drop area, then select Start scan and confirm authorization. Drag-and-drop selects local paths; it never executes files.
+
+**API settings:** paste your own newly issued VirusTotal key into the masked field, confirm permitted use and hash disclosure, enable automatic reputation and apply settings. Optionally remember the key using a supported OS credential store; otherwise it is session-only. Never commit a key or share it in screenshots. The Test connection button consumes up to one API request for a fixed empty-file hash. A selected custom file is eligible for lookup even without a local alert, subject to quota. For other scans, review/high-priority records are prioritized unless All recorded hashes is selected. Stop cancels further lookup after the current request. The local scan completes first; optional external lookup failure does not erase local results. The combined report is saved separately as `combined_report.json` and `combined_recommendations.csv`; original local statuses, signature counts and reports are unchanged. External votes are review evidence, not local signature matches. Default report filter is All results. Actual provider quota is not known; only local request budgets are displayed.
+
+**Local web:** connect with the terminal session token, drop or select one nonempty file (up to 100 MiB), then press Scan selected file. Folder scans still use the launch-authorized input path. The file is temporarily staged on the local backend, scanned without execution, then removed; report paths refer to staged names. The API key is session-only and never persisted by the web UI. For trusted local inference, explicitly launch with `python web_server.py --input scan_input --trusted-project PATH` using your own verified model environment. This does not bundle models in the public package or Docker image. Docker temporary storage must accommodate staged input; only one scan runs at a time. Do not expose the local backend publicly.
+
+**Limits:** no full runtime/behavioral, memory or zero-day guarantee; unsupported formats, inaccessible/encrypted/oversized files and archive limits remain. API quotas and provider terms apply. Android native APK remains unchanged. See CI for automated tests and verify physical device behavior independently.
 
 ## Supported files and security checks
 

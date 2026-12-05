@@ -69,7 +69,9 @@ class ReportView(ttk.Frame):
         self.demo=data.get('mode')=='demo';self.rows=list(entries(data));self.path.set(str(report_path))
         c=data.get('coverage',{});self.info.set('Input scan: {} processed | {} review | {} signature matches | {} pending'.format(c.get('processed_files',sum(not r.get('archive_member') for r in self.rows)),c.get('review',0),c.get('detection',0),c.get('pending_files',0)))
         self.countinfo.set('Report rows: {} total ({} archive members) · {} input coverage warnings'.format(len(self.rows),sum(bool(r.get('archive_member')) for r in self.rows),c.get('incomplete',0)))
-        self.filter.set('All results' if self.demo else 'Priority / review');self.search.set('');self.refresh()
+        if data.get('reputation_summary'):
+            v=data['reputation_summary'];self.countinfo.set(self.countinfo.get()+' · VT new requests: '+str(v.get('new_requests',0)))
+        self.filter.set('All results');self.search.set('');self.refresh()
         if not self.rows:
             inventory=data.get('inventory',{})
             self.write('\n\n'.join(k+'\n'+str(v) for k,v in inventory.items()) if inventory else 'No completed file records. See coverage and scan log.')

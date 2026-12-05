@@ -10,7 +10,12 @@ with tempfile.TemporaryDirectory() as tmp:
     root=tk.Tk()
     app=App(root)
     app.root.set(tmp)
-    app.mode.set('Safe demo');app.mode_changed()
+    sample=Path(tmp)/'test.apk';sample.write_bytes(b'harmless fixture')
+    app.select_targets([str(sample)])
+    assert app.mode.get()=='Custom file / folder' and app.selected_targets==[str(sample)]
+    app.tabs.select(2);root.update();assert app.api_settings.winfo_viewable()
+    assert not app.api_settings.enabled.get()
+    app.tabs.select(0);app.mode.set('Safe demo');app.mode_changed()
     root.update()
     before=(root.winfo_width(),root.winfo_height())
     app.update_progress(dict(phase='discovering',done=100,total=None,elapsed=1,review=0,detection=0,incomplete=0,ai_evaluated=0,path='x'*5000))
