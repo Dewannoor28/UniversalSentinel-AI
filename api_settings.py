@@ -1,5 +1,6 @@
 """Session settings for optional, authorized hash reputation."""
-import os, tkinter as tk, threading, queue
+import os, tkinter as tk, threading, queue, json
+from pathlib import Path
 from tkinter import ttk,messagebox
 from gui_extras import load_key,save_key,forget_key
 from combined_reputation import valid_key,test_connection
@@ -11,6 +12,14 @@ class APISettings(ttk.Frame):
         self.remember=tk.BooleanVar(value=False);self.scope=tk.StringVar(value='review')
         self.limit=tk.StringVar(value='4');self.status=tk.StringVar(value='Optional · disabled until explicitly enabled')
         self.q=queue.Queue();self.testing=False
+        self.pref=Path.home()/'.universalsentinel-reputation'/'gui_settings.json'
+        try:
+            saved=json.loads(self.pref.read_text(encoding='utf8'))
+            if self.key.get() and saved.get('remember') is True:
+                self.remember.set(True);self.enabled.set(saved.get('enabled') is True);self.consent.set(saved.get('consent') is True)
+                self.limit.set(str(min(500,max(0,int(saved.get('limit',4))))));self.scope.set('all' if saved.get('scope')=='all' else 'review')
+                self.status.set('Saved local preferences loaded · '+('automatic lookup enabled' if self.enabled.get() else 'disabled'))
+        except (OSError,ValueError,TypeError,AttributeError):pass
         ttk.Label(self,text='VirusTotal · external hash reputation',style='Section.TLabel').pack(anchor='w')
         ttk.Label(self,text='Local scanning works without an API key. Only SHA-256 hashes leave this device; no file uploads.',wraplength=720).pack(anchor='w',pady=8)
         ttk.Checkbutton(self,text='Enable automatic reputation after local scans',variable=self.enabled).pack(anchor='w')
@@ -42,12 +51,17 @@ class APISettings(ttk.Frame):
     def apply(self):
         try:
             if self.enabled.get() or self.remember.get():self.config(force=True)
-            if self.remember.get():save_key(self.key.get().strip())
+            if self.remember.get():
+                save_key(self.key.get().strip())
+                self.pref.parent.mkdir(parents=True,exist_ok=True)
+                self.pref.write_text(json.dumps({'remember':True,'enabled':self.enabled.get(),'consent':self.consent.get(),'limit':int(self.limit.get()),'scope':self.scope.get()}),encoding='utf8')
+            else:
+                self.pref.unlink(missing_ok=True)
             self.status.set('Applied · '+('automatic lookup enabled' if self.enabled.get() else 'automatic lookup disabled'))
         except Exception as e:self.status.set(str(e))
     def forget(self):
         self.key.set('');self.enabled.set(False);self.remember.set(False)
-        try:forget_key();self.status.set('Local credential removed. Environment variables, if set, are separate.')
+        try:self.pref.unlink(missing_ok=True);forget_key();self.status.set('Local credential removed. Environment variables, if set, are separate.')
         except Exception:self.status.set('Session key cleared; OS credential store unavailable.')
     def test(self):
         if self.testing:return

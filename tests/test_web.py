@@ -37,5 +37,5 @@ class WebTests(unittest.TestCase):
                 while time.monotonic()<deadline and state.snapshot()['status']=='running':time.sleep(.1)
                 self.assertEqual(state.snapshot()['status'],'completed')
                 self.assertEqual(state.snapshot()['count'],1)
-                self.assertIn('file_sample.apk',state.snapshot()['rows'][0]['path'])
+                self.assertIn('000_sample.apk',state.snapshot()['rows'][0]['path'])
             finally:server.shutdown();server.server_close();thread.join()

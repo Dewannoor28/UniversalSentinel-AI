@@ -249,6 +249,7 @@ class App:
                 elif kind=='report_data':
                     path,data=val
                     if self.report_dir and path.parent==self.report_dir:
+                        if path.name=='report.json' and (self.report_dir/'combined_report.json').is_file() and not self.vt_running:continue
                         self.report_view.load(data,path);self.tabs.select(1)
                 elif kind=='vt_progress':
                     self.status.set('Local scan finished · reputation: {} requests / {} rows'.format(*val))

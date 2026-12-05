@@ -128,7 +128,7 @@ def handler(state,port):
             temp=None
             try:
                 name=unquote(self.headers.get('X-File-Name','file.bin')).replace('\\','/').split('/')[-1]
-                name='file_'+re.sub(r'[^A-Za-z0-9._-]','_',name)[:150].rstrip('. ') or 'file.bin'
+                name='000_'+re.sub(r'[^A-Za-z0-9._-]','_',name)[:150].rstrip('. ') or 'file.bin'
                 temp=tempfile.TemporaryDirectory(prefix='sentinel-drop-');p=Path(temp.name)/name
                 self.connection.settimeout(30)
                 with p.open('xb') as f:
